@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --butter-cream: #FFF9E8;
+    --marigold-orange: #FFA033;
+    --pure-black: #000000;
+    --pure-white: #FFFFFF;
+    --mint-green: #8EE3C3;
+    --sunny-yellow: #FFD13B;
+    --soft-lilac: #C8B6F0;
+  }
+
+  html,
+  body {
+    background-color: #FFF9E8;
+    color: #000000;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Neo-editorial thick offset shadows & tactile interactions */
+.neo-shadow-sm {
+  box-shadow: 3px 3px 0px #000000;
+}
+
+.neo-shadow {
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.neo-shadow-lg {
+  box-shadow: 6px 6px 0px #000000;
+}
+
+.neo-card-hover {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.neo-card-hover:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px #000000;
+}
+
+.neo-btn {
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.neo-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.neo-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #000000;
+}
+
+/* Subtle custom scrollbar keeping cream & black aesthetic */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FFF9E8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #000000;
+  border-radius: 999px;
+  border: 2px solid #FFF9E8;
+}

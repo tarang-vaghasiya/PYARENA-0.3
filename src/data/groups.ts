@@ -1,0 +1,43 @@
+import type { StudentGroup } from '../types';
+
+export const INITIAL_STUDENT_GROUPS: StudentGroup[] = [
+  {
+    id: 'grp-01',
+    name: 'CE Sem-5 Lab Batch A',
+    code: 'CE5-A',
+    description: 'Core Data Structures & Algorithms lab batch for 5th semester Computer Engineering.',
+    department: 'Computer Engineering',
+    semester: 5,
+    studentIds: ['stu-01', 'stu-07', 'stu-14', 'stu-20'],
+    createdBy: 'Dr. Kavita Deshpande',
+    createdByRole: 'faculty',
+    createdAt: '2026-01-15',
+    accent: 'mint',
+  },
+  {
+    id: 'grp-02',
+    name: 'DSA Placement Sprint',
+    code: 'DSA-26',
+    description: 'Cross-department competitive coding cohort preparing for campus placement assessments.',
+    department: 'All Departments',
+    semester: 'Mixed',
+    studentIds: ['stu-02', 'stu-05', 'stu-08', 'stu-12', 'stu-16', 'stu-19'],
+    createdBy: 'Prof. Vikramaditya Rao',
+    createdByRole: 'admin',
+    createdAt: '2026-01-22',
+    accent: 'orange',
+  },
+  {
+    id: 'grp-03',
+    name: 'AI & DS Python Honors',
+    code: 'AIDS-PY',
+    description: 'Weekly problem-solving group focused on recursion, dynamic programming, and Pythonic patterns.',
+    department: 'AI & Data Science',
+    semester: 5,
+    studentIds: ['stu-04', 'stu-08', 'stu-12', 'stu-18'],
+    createdBy: 'Prof. Sneha Trivedi',
+    createdByRole: 'faculty',
+    createdAt: '2026-02-04',
+    accent: 'lilac',
+  },
+];

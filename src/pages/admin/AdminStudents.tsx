@@ -1,0 +1,366 @@
+import React, { useMemo, useState } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { DataTable, type Column } from '../../components/common/DataTable';
+import { FilterDropdown } from '../../components/common/FilterDropdown';
+import { FormInput } from '../../components/common/FormInput';
+import { Modal } from '../../components/common/Modal';
+import { PrimaryButton } from '../../components/common/PrimaryButton';
+import { SearchBar } from '../../components/common/SearchBar';
+import { SecondaryButton } from '../../components/common/SecondaryButton';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { useApp } from '../../context/AppContext';
+import { AdminLayout } from '../../layouts/AdminLayout';
+import type { RecordStatus, Student } from '../../types';
+
+interface StudentFormState {
+  grNumber: string;
+  name: string;
+  department: string;
+  semester: number;
+  solvedCount: number;
+  totalScore: number;
+  streakDays: number;
+  status: RecordStatus;
+}
+
+const EMPTY_FORM: StudentFormState = {
+  grNumber: '',
+  name: '',
+  department: 'Computer Engineering',
+  semester: 5,
+  solvedCount: 0,
+  totalScore: 0,
+  streakDays: 0,
+  status: 'Active',
+};
+
+export const AdminStudents: React.FC = () => {
+  const { students, addStudent, updateStudent, deleteStudent } = useApp();
+
+  const [search, setSearch] = useState('');
+  const [deptFilter, setDeptFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [form, setForm] = useState<StudentFormState>(EMPTY_FORM);
+  const [formError, setFormError] = useState('');
+
+  const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
+
+  const departments = useMemo(
+    () => ['All', ...Array.from(new Set(students.map((s) => s.department)))],
+    [students]
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return students.filter((s) => {
+      const matchesSearch =
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.grNumber.toLowerCase().includes(q) ||
+        s.department.toLowerCase().includes(q);
+      const matchesDept = deptFilter === 'All' || s.department === deptFilter;
+      const matchesStatus = statusFilter === 'All' || s.status === statusFilter;
+      return matchesSearch && matchesDept && matchesStatus;
+    });
+  }, [students, search, deptFilter, statusFilter]);
+
+  const openAddModal = () => {
+    setEditingStudent(null);
+    setForm({
+      ...EMPTY_FORM,
+      grNumber: `GR2026${String(students.length + 1).padStart(3, '0')}`,
+    });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (stu: Student) => {
+    setEditingStudent(stu);
+    setForm({
+      grNumber: stu.grNumber,
+      name: stu.name,
+      department: stu.department,
+      semester: stu.semester,
+      solvedCount: stu.solvedCount,
+      totalScore: stu.totalScore,
+      streakDays: stu.streakDays,
+      status: stu.status,
+    });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.grNumber.trim() || !form.name.trim()) {
+      setFormError('GR Number and Student Name are required.');
+      return;
+    }
+
+    if (editingStudent) {
+      updateStudent(editingStudent.id, form);
+    } else {
+      addStudent(form);
+    }
+    setModalOpen(false);
+  };
+
+  const columns: Column<Student>[] = [
+    {
+      key: 'grNumber',
+      header: 'GR Number',
+      render: (s) => (
+        <span className="rounded-lg border-2 border-black bg-[#FFF9E8] px-2 py-0.5 font-mono text-xs font-bold">
+          {s.grNumber}
+        </span>
+      ),
+    },
+    {
+      key: 'name',
+      header: 'Student Name',
+      render: (s) => (
+        <div>
+          <p className="font-bold text-black">{s.name}</p>
+          <p className="text-xs text-black/60">{s.department}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'semester',
+      header: 'Semester',
+      render: (s) => <span className="font-semibold">Sem {s.semester}</span>,
+    },
+    {
+      key: 'solved',
+      header: 'Solved',
+      render: (s) => (
+        <span className="font-bold text-black">{s.solvedCount} problems</span>
+      ),
+    },
+    {
+      key: 'score',
+      header: 'Arena Score',
+      render: (s) => (
+        <span className="font-display font-bold text-black">{s.totalScore} pts</span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (s) => <StatusBadge status={s.status} />,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (s) => (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openEditModal(s)}
+            className="rounded-lg border-2 border-black bg-white p-1.5 hover:bg-[#FFD13B] cursor-pointer"
+            title="Edit student"
+            aria-label={`Edit ${s.name}`}
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(s)}
+            className="rounded-lg border-2 border-black bg-white p-1.5 hover:bg-[#FFA033] cursor-pointer"
+            title="Delete student"
+            aria-label={`Delete ${s.name}`}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <AdminLayout
+      title="Student Directory"
+      subtitle={`Showing ${filtered.length} of ${students.length} demonstration student records (in-memory React state)`}
+      topbarActions={
+        <PrimaryButton
+          size="sm"
+          icon={<Plus className="w-4 h-4" />}
+          onClick={openAddModal}
+        >
+          Add Student
+        </PrimaryButton>
+      }
+    >
+      {/* Filters */}
+      <div className="mb-5 flex flex-col gap-3 rounded-2xl border-2 border-black bg-white p-4 neo-shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search by GR number, name, or department..."
+          className="w-full sm:max-w-sm"
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <FilterDropdown
+            label="Dept"
+            value={deptFilter}
+            onChange={setDeptFilter}
+            options={departments.map((d) => ({ label: d, value: d }))}
+          />
+          <FilterDropdown
+            label="Status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { label: 'All', value: 'All' },
+              { label: 'Active', value: 'Active' },
+              { label: 'Inactive', value: 'Inactive' },
+            ]}
+          />
+        </div>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={filtered}
+        keyExtractor={(s) => s.id}
+        emptyTitle="No matching students"
+        emptyDescription="Try clearing the search bar or add a new demonstration student record."
+      />
+
+      {/* Add / Edit Modal */}
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingStudent ? 'Edit Demo Student' : 'Add Demo Student'}
+        subtitle="Temporary frontend state only — no database persistence."
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          {formError && (
+            <div className="rounded-xl border-2 border-black bg-[#FFD13B] p-3 text-xs font-bold">
+              {formError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormInput
+              label="GR Number"
+              value={form.grNumber}
+              onChange={(e) => setForm({ ...form, grNumber: e.target.value })}
+              placeholder="e.g. GR2026021"
+              required
+            />
+            <FormInput
+              label="Full Name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="e.g. Riya Patel"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-black">
+                Department
+              </label>
+              <select
+                value={form.department}
+                onChange={(e) => setForm({ ...form, department: e.target.value })}
+                className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#FFA033]"
+              >
+                <option>Computer Engineering</option>
+                <option>Information Technology</option>
+                <option>AI & Data Science</option>
+                <option>Electronics & CS</option>
+              </select>
+            </div>
+
+            <FormInput
+              label="Semester"
+              type="number"
+              min={1}
+              max={8}
+              value={form.semester}
+              onChange={(e) =>
+                setForm({ ...form, semester: Number(e.target.value) || 1 })
+              }
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <FormInput
+              label="Solved Count"
+              type="number"
+              min={0}
+              value={form.solvedCount}
+              onChange={(e) =>
+                setForm({ ...form, solvedCount: Number(e.target.value) || 0 })
+              }
+            />
+            <FormInput
+              label="Total Score"
+              type="number"
+              min={0}
+              value={form.totalScore}
+              onChange={(e) =>
+                setForm({ ...form, totalScore: Number(e.target.value) || 0 })
+              }
+            />
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-black">
+                Status
+              </label>
+              <select
+                value={form.status}
+                onChange={(e) =>
+                  setForm({ ...form, status: e.target.value as RecordStatus })
+                }
+                className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#FFA033]"
+              >
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <SecondaryButton onClick={() => setModalOpen(false)}>Cancel</SecondaryButton>
+            <PrimaryButton type="submit">
+              {editingStudent ? 'Save Changes' : 'Add Student'}
+            </PrimaryButton>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Demo Student?"
+        size="sm"
+      >
+        <p className="text-sm font-medium text-black/80">
+          Are you sure you want to remove{' '}
+          <strong>
+            {deleteTarget?.name} ({deleteTarget?.grNumber})
+          </strong>{' '}
+          from the demonstration list?
+        </p>
+        <div className="mt-5 flex justify-end gap-3">
+          <SecondaryButton onClick={() => setDeleteTarget(null)}>Cancel</SecondaryButton>
+          <PrimaryButton
+            onClick={() => {
+              if (deleteTarget) deleteStudent(deleteTarget.id);
+              setDeleteTarget(null);
+            }}
+          >
+            Confirm Delete
+          </PrimaryButton>
+        </div>
+      </Modal>
+    </AdminLayout>
+  );
+};

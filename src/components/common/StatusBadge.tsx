@@ -1,0 +1,48 @@
+import React from 'react';
+import { cn } from '../../utils/helpers';
+
+interface StatusBadgeProps {
+  status: string;
+  className?: string;
+}
+
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) => {
+  const normalized = status.toLowerCase();
+
+  let colorClass = 'bg-[#FFF9E8] text-black';
+  if (
+    normalized === 'active' ||
+    normalized === 'published' ||
+    normalized === 'accepted' ||
+    normalized === 'solved'
+  ) {
+    colorClass = 'bg-[#8EE3C3] text-black';
+  } else if (
+    normalized === 'time limit exceeded' ||
+    normalized === 'archived' ||
+    normalized === 'pending' ||
+    normalized === 'attention'
+  ) {
+    colorClass = 'bg-[#FFD13B] text-black';
+  } else if (
+    normalized === 'wrong answer' ||
+    normalized === 'runtime error' ||
+    normalized === 'inactive'
+  ) {
+    colorClass = 'bg-[#FFA033] text-black';
+  } else if (normalized === 'unsolved' || normalized === 'demo') {
+    colorClass = 'bg-[#C8B6F0] text-black';
+  }
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full border-2 border-black px-2.5 py-0.5 text-xs font-bold whitespace-nowrap',
+        colorClass,
+        className
+      )}
+    >
+      {status}
+    </span>
+  );
+};
