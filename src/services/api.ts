@@ -47,12 +47,20 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     );
   }
 
+  const contentType = response.headers.get('content-type') ?? '';
   const text = await response.text();
   let data: unknown = null;
   if (text) {
     try {
       data = JSON.parse(text);
     } catch {
+      if (contentType.includes('text/html') || text.trimStart().startsWith('<')) {
+        throw new Error(
+          API_BASE
+            ? `Backend at ${API_BASE} returned HTML instead of JSON (status ${response.status}). Check if your Render server is awake and healthy.`
+            : 'Frontend API URL is not configured (received HTML instead of JSON). Set VITE_API_URL in Vercel to your Render backend URL and redeploy.'
+        );
+      }
       data = text;
     }
   }
