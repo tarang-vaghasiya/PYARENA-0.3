@@ -1,4 +1,5 @@
 import asyncio
+import os
 import shutil
 import subprocess
 import sys
@@ -6,7 +7,9 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
+from ..config import settings
 from ..database import get_db, record_activity
 from ..schemas import SubmissionCreate
 from ..security import get_current_user
@@ -20,9 +23,86 @@ DIFFICULTY_POINTS = {
     "Hard": 150,
 }
 
+JUDGE0_LANGUAGE_IDS = {
+    "Python": int(os.getenv("JUDGE0_PYTHON_LANGUAGE_ID", "71")),
+    "JavaScript": int(os.getenv("JUDGE0_JAVASCRIPT_LANGUAGE_ID", "63")),
+    "C": int(os.getenv("JUDGE0_C_LANGUAGE_ID", "50")),
+    "C++": int(os.getenv("JUDGE0_CPP_LANGUAGE_ID", "54")),
+}
 
-def _normalize_output(text: str) -> str:
-    return "\n".join(line.rstrip() for line in text.strip().splitlines()).strip()
+
+def _normalize_output(text: str | None) -> str:
+    return " ".join((text or "").replace("\r\n", "\n").replace("\r", "\n").split())
+
+
+def _judge0_headers() -> dict[str, str]:
+    headers = {"Content-Type": "application/json"}
+    if settings.JUDGE0_API_KEY:
+        headers["X-RapidAPI-Key"] = settings.JUDGE0_API_KEY
+    if settings.JUDGE0_API_HOST:
+        headers["X-RapidAPI-Host"] = settings.JUDGE0_API_HOST
+    return headers
+
+
+def _map_judge0_status(result: dict[str, Any]) -> str:
+    desc = ((result.get("status") or {}).get("description") or "").lower()
+    status_id = (result.get("status") or {}).get("id")
+    if status_id == 3 or desc == "accepted":
+        return "Accepted"
+    if status_id == 4 or desc == "wrong answer":
+        return "Wrong Answer"
+    if status_id == 5 or "time limit exceeded" in desc:
+        return "Time Limit Exceeded"
+    if status_id == 6 or "compilation error" in desc:
+        return "Compilation Error"
+    if status_id in range(7, 13) or "runtime error" in desc:
+        return "Runtime Error"
+    return "Execution Error"
+
+
+async def _submit_to_judge0(
+    client: httpx.AsyncClient,
+    code: str,
+    language_id: int,
+    stdin_data: str,
+) -> dict[str, Any]:
+    payload = {
+        "source_code": code,
+        "language_id": language_id,
+        "stdin": stdin_data,
+        "cpu_time_limit": settings.CPU_TIME_LIMIT,
+        "wall_time_limit": settings.WALL_TIME_LIMIT,
+        "memory_limit": settings.MEMORY_LIMIT_KB,
+    }
+    response = await client.post(
+        f"{settings.JUDGE0_BASE_URL}/submissions",
+        params={"base64_encoded": "false", "wait": "false"},
+        headers=_judge0_headers(),
+        json=payload,
+    )
+    response.raise_for_status()
+    created = response.json()
+
+    token = created.get("token")
+    if not token:
+        if isinstance(created, dict) and created.get("status"):
+            return created
+        raise RuntimeError("Judge0 did not return a submission token.")
+
+    for _ in range(50):
+        await asyncio.sleep(0.4)
+        res_resp = await client.get(
+            f"{settings.JUDGE0_BASE_URL}/submissions/{token}",
+            params={"base64_encoded": "false"},
+            headers=_judge0_headers(),
+        )
+        res_resp.raise_for_status()
+        result = res_resp.json()
+        status_id = (result.get("status") or {}).get("id")
+        if status_id not in (1, 2):
+            return result
+
+    raise TimeoutError("Judge0 queue timed out.")
 
 
 def _execute_python(code: str, stdin_data: str, timeout_sec: float = 2.0) -> dict[str, Any]:
@@ -99,12 +179,65 @@ def _execute_javascript(code: str, stdin_data: str, timeout_sec: float = 2.0) ->
         tmp_path.unlink(missing_ok=True)
 
 
-async def _run_code(language: str, code: str, stdin_data: str) -> dict[str, Any] | None:
+async def _run_local_fallback(language: str, code: str, stdin_data: str) -> dict[str, Any] | None:
     if language == "Python":
         return await asyncio.to_thread(_execute_python, code, stdin_data)
     if language == "JavaScript":
         return await asyncio.to_thread(_execute_javascript, code, stdin_data)
     return None
+
+
+async def _evaluate_case(
+    client: httpx.AsyncClient | None,
+    language: str,
+    code: str,
+    stdin_data: str,
+) -> dict[str, Any]:
+    """Run one test case via Judge0 CE, falling back to local runner for Python/JS if offline."""
+    if client is not None and language in JUDGE0_LANGUAGE_IDS:
+        try:
+            jr = await _submit_to_judge0(
+                client, code, JUDGE0_LANGUAGE_IDS[language], stdin_data
+            )
+            return {
+                "engine": "judge0",
+                "status": _map_judge0_status(jr),
+                "stdout": jr.get("stdout") or "",
+                "stderr": jr.get("stderr") or "",
+                "compileOutput": jr.get("compile_output") or "",
+                "runtimeMs": max(1, int(round(float(jr.get("time") or 0) * 1000))),
+                "memoryMb": round(int(jr.get("memory") or 0) / 1024, 1) or 14.8,
+            }
+        except Exception:
+            pass
+
+    local_res = await _run_local_fallback(language, code, stdin_data)
+    if local_res is not None:
+        if local_res["timedOut"]:
+            local_status = "Time Limit Exceeded"
+        elif local_res["returncode"] != 0:
+            local_status = "Runtime Error"
+        else:
+            local_status = "Accepted"
+        return {
+            "engine": "local",
+            "status": local_status,
+            "stdout": local_res["stdout"],
+            "stderr": local_res["stderr"],
+            "compileOutput": "",
+            "runtimeMs": local_res["runtimeMs"],
+            "memoryMb": 14.8,
+        }
+
+    return {
+        "engine": "unavailable",
+        "status": "Execution Error",
+        "stdout": "",
+        "stderr": f"Judge0 sandbox could not be reached for {language}.",
+        "compileOutput": "",
+        "runtimeMs": 0,
+        "memoryMb": 0.0,
+    }
 
 
 @router.get("")
@@ -128,6 +261,9 @@ async def submit_or_run_code(
     payload: SubmissionCreate,
     current_user: dict[str, Any] = Depends(get_current_user),
 ):
+    if not payload.code.strip():
+        raise HTTPException(status_code=400, detail="Write some code before submitting.")
+
     db = get_db()
     question = await db.questions.find_one({"id": payload.questionId}, {"_id": 0})
     if not question:
@@ -135,6 +271,7 @@ async def submit_or_run_code(
 
     test_cases = question.get("testCases", [])
     total_cases = max(1, len(test_cases))
+    timeout = httpx.Timeout(20.0, connect=8.0)
 
     # Run mode: execute against custom input or first sample case without saving submission
     if payload.mode == "run":
@@ -143,97 +280,91 @@ async def submit_or_run_code(
             if payload.customInput is not None
             else (test_cases[0]["input"] if test_cases else question.get("sampleInput", ""))
         )
-        exec_res = await _run_code(payload.language, payload.code, stdin_input)
-        if exec_res is None:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            res = await _evaluate_case(client, payload.language, payload.code, stdin_input)
+
+        if res["engine"] == "unavailable":
             return {
                 "mode": "run",
                 "executed": False,
-                "title": f"Preview ({payload.language})",
-                "message": f"{payload.language} compiler/runtime is not available on this server. Python runs live!",
+                "title": f"Sandbox Unavailable ({payload.language})",
+                "message": res["stderr"],
                 "stdout": "",
-                "stderr": "",
+                "stderr": res["stderr"],
                 "runtimeMs": 0,
             }
+
+        combined_err = "\n".join(
+            part for part in (res["compileOutput"].strip(), res["stderr"].strip()) if part
+        )
+        ok = res["status"] == "Accepted"
         return {
             "mode": "run",
             "executed": True,
             "title": (
-                "Execution Timed Out"
-                if exec_res["timedOut"]
-                else "Runtime Error"
-                if exec_res["returncode"] != 0
-                else f"Live Execution ({payload.language})"
+                f"Live Execution ({payload.language})"
+                if ok
+                else f"{res['status']} ({payload.language})"
             ),
             "message": (
-                "Your code was executed on the FastAPI backend."
-                if exec_res["returncode"] == 0 and not exec_res["timedOut"]
-                else "Your code finished with errors or timed out."
+                f"Executed cleanly via {'Judge0 CE' if res['engine'] == 'judge0' else 'FastAPI Runner'}."
+                if ok
+                else f"Execution finished with {res['status']}."
             ),
-            "stdout": exec_res["stdout"],
-            "stderr": exec_res["stderr"],
-            "runtimeMs": exec_res["runtimeMs"],
-            "returncode": exec_res["returncode"],
+            "stdout": res["stdout"],
+            "stderr": combined_err,
+            "runtimeMs": res["runtimeMs"],
+            "returncode": 0 if ok else 1,
         }
 
-    # Submit mode: evaluate test cases and persist submission in MongoDB
+    # Submit mode: evaluate all test cases via Judge0 (or local fallback) and persist in MongoDB
     passed_cases = 0
     total_runtime = 0
+    max_memory = 14.8
     final_status = "Accepted"
     detail_message = "All test cases passed!"
     output_preview = ""
-    is_simulated = False
+    any_unavailable = False
 
-    if payload.language in ("Python", "JavaScript") and test_cases:
-        probe = await _run_code(payload.language, payload.code, test_cases[0].get("input", ""))
-        if probe is None:
-            is_simulated = True
-        else:
-            for idx, tc in enumerate(test_cases):
-                res = (
-                    probe
-                    if idx == 0
-                    else await _run_code(payload.language, payload.code, tc.get("input", ""))
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        for idx, tc in enumerate(test_cases):
+            res = await _evaluate_case(
+                client, payload.language, payload.code, tc.get("input", "")
+            )
+            if res["engine"] == "unavailable":
+                any_unavailable = True
+                final_status = "Execution Error"
+                detail_message = res["stderr"]
+                output_preview = res["stderr"]
+                break
+
+            total_runtime += res["runtimeMs"]
+            max_memory = max(max_memory, res["memoryMb"])
+
+            if res["status"] in ("Compilation Error", "Time Limit Exceeded", "Runtime Error", "Execution Error"):
+                final_status = res["status"]
+                detail_message = f"{res['status']} on test case #{idx + 1}."
+                output_preview = (
+                    res["compileOutput"] or res["stderr"] or detail_message
                 )
-                total_runtime += res["runtimeMs"]
-                if res["timedOut"]:
-                    final_status = "Time Limit Exceeded"
-                    detail_message = f"Timed out on test case #{idx + 1}."
-                    output_preview = res["stderr"]
-                    break
-                if res["returncode"] != 0:
-                    final_status = "Runtime Error"
-                    detail_message = f"Runtime error on test case #{idx + 1}."
-                    output_preview = res["stderr"] or "Non-zero exit code"
-                    break
+                break
 
-                actual = _normalize_output(res["stdout"])
-                expected = _normalize_output(tc.get("expectedOutput", ""))
-                if actual == expected:
-                    passed_cases += 1
-                else:
-                    final_status = "Wrong Answer"
-                    detail_message = f"Output mismatch on test case #{idx + 1}."
-                    output_preview = (
-                        f"Test Case #{idx + 1}\n"
-                        f"Expected:\n{expected}\n\n"
-                        f"Your Output:\n{actual or '(empty)'}"
-                    )
-                    break
+            actual = _normalize_output(res["stdout"])
+            expected = _normalize_output(tc.get("expectedOutput", ""))
+            if actual == expected:
+                passed_cases += 1
+            else:
+                final_status = "Wrong Answer"
+                detail_message = f"Output mismatch on test case #{idx + 1}."
+                output_preview = (
+                    f"Test Case #{idx + 1}\n"
+                    f"Expected:\n{expected}\n\n"
+                    f"Your Output:\n{actual or '(empty)'}"
+                )
+                break
 
-            if final_status == "Accepted":
-                output_preview = f"Passed {passed_cases}/{total_cases} test cases."
-    else:
-        is_simulated = True
-
-    if is_simulated:
-        trimmed = payload.code.strip()
-        passed_cases = total_cases if len(trimmed) >= 25 else 0
-        final_status = "Accepted" if len(trimmed) >= 25 else "Wrong Answer"
-        total_runtime = 35
-        detail_message = (
-            f"Recorded submission ({payload.language} sandbox not installed; length check applied)."
-        )
-        output_preview = detail_message
+    if final_status == "Accepted":
+        output_preview = f"Passed {passed_cases}/{total_cases} test cases."
 
     avg_runtime = max(1, int(total_runtime / max(1, min(total_cases, passed_cases + 1))))
 
@@ -247,12 +378,12 @@ async def submit_or_run_code(
         "language": payload.language,
         "status": final_status,
         "runtimeMs": avg_runtime,
-        "memoryMb": 14.8,
+        "memoryMb": max_memory,
         "passedTestCases": passed_cases,
         "totalTestCases": total_cases,
         "submittedAt": now_iso(),
         "code": payload.code,
-        "isDemoSimulated": is_simulated,
+        "isDemoSimulated": any_unavailable,
     }
     await db.submissions.insert_one({**submission_doc})
 

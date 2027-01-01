@@ -21,6 +21,12 @@ class Settings:
         ).split(",")
         if origin.strip()
     ]
+    JUDGE0_BASE_URL: str = os.getenv("JUDGE0_BASE_URL", "https://ce.judge0.com").rstrip("/")
+    JUDGE0_API_KEY: str = os.getenv("JUDGE0_API_KEY", "").strip()
+    JUDGE0_API_HOST: str = os.getenv("JUDGE0_API_HOST", "").strip()
+    CPU_TIME_LIMIT: float = float(os.getenv("CPU_TIME_LIMIT", "2"))
+    WALL_TIME_LIMIT: float = float(os.getenv("WALL_TIME_LIMIT", "5"))
+    MEMORY_LIMIT_KB: int = int(os.getenv("MEMORY_LIMIT_KB", "128000"))
 
 
 settings = Settings()

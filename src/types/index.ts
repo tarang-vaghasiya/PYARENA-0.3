@@ -10,7 +10,9 @@ export type SubmissionStatus =
   | 'Accepted'
   | 'Wrong Answer'
   | 'Time Limit Exceeded'
-  | 'Runtime Error';
+  | 'Runtime Error'
+  | 'Compilation Error'
+  | 'Execution Error';
 
 export type RecordStatus = 'Active' | 'Inactive';
 

@@ -14,6 +14,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) =
     normalized === 'active' ||
     normalized === 'published' ||
     normalized === 'accepted' ||
+    normalized === 'executed' ||
     normalized === 'solved'
   ) {
     colorClass = 'bg-[#8EE3C3] text-black';
@@ -27,6 +28,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) =
   } else if (
     normalized === 'wrong answer' ||
     normalized === 'runtime error' ||
+    normalized === 'compilation error' ||
+    normalized === 'execution error' ||
     normalized === 'inactive'
   ) {
     colorClass = 'bg-[#FFA033] text-black';
