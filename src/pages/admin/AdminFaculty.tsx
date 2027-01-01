@@ -14,6 +14,8 @@ import type { FacultyMember, RecordStatus } from '../../types';
 interface FacultyFormState {
   grNumber: string;
   name: string;
+  email: string;
+  password: string;
   department: string;
   designation: string;
   specialization: string;
@@ -24,6 +26,8 @@ interface FacultyFormState {
 const EMPTY_FORM: FacultyFormState = {
   grNumber: '',
   name: '',
+  email: '',
+  password: '',
   department: 'Computer Engineering',
   designation: 'Assistant Professor',
   specialization: 'Data Structures & Algorithms',
@@ -38,6 +42,8 @@ export const AdminFaculty: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FacultyMember | null>(null);
   const [form, setForm] = useState<FacultyFormState>(EMPTY_FORM);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<FacultyMember | null>(null);
 
   const filtered = useMemo(() => {
@@ -58,6 +64,7 @@ export const AdminFaculty: React.FC = () => {
       ...EMPTY_FORM,
       grNumber: `FAC${101 + faculty.length}`,
     });
+    setFormError('');
     setModalOpen(true);
   };
 
@@ -66,24 +73,50 @@ export const AdminFaculty: React.FC = () => {
     setForm({
       grNumber: member.grNumber,
       name: member.name,
+      email: member.email ?? '',
+      password: '',
       department: member.department,
       designation: member.designation,
       specialization: member.specialization,
       questionsCreated: member.questionsCreated,
       status: member.status,
     });
+    setFormError('');
     setModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.grNumber.trim()) return;
-    if (editing) {
-      updateFaculty(editing.id, form);
-    } else {
-      addFaculty(form);
+    if (form.password && form.password.length < 6) {
+      setFormError('Password must be at least 6 characters.');
+      return;
     }
-    setModalOpen(false);
+    setSaving(true);
+    setFormError('');
+    try {
+      const payload = {
+        grNumber: form.grNumber.trim(),
+        name: form.name.trim(),
+        email: form.email.trim() || undefined,
+        password: form.password.trim() || undefined,
+        department: form.department,
+        designation: form.designation,
+        specialization: form.specialization,
+        questionsCreated: form.questionsCreated,
+        status: form.status,
+      };
+      if (editing) {
+        await updateFaculty(editing.id, payload);
+      } else {
+        await addFaculty(payload);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to save faculty member.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const columns: Column<FacultyMember>[] = [
@@ -102,7 +135,8 @@ export const AdminFaculty: React.FC = () => {
       render: (f) => (
         <div>
           <p className="font-bold text-black">{f.name}</p>
-          <p className="text-xs text-black/60">{f.designation}</p>
+          <p className="text-xs font-mono text-black/65">{f.email || '—'}</p>
+          <p className="text-[11px] text-black/55">{f.designation}</p>
         </div>
       ),
     },
@@ -183,9 +217,14 @@ export const AdminFaculty: React.FC = () => {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? 'Edit Faculty Member' : 'Add Faculty Member'}
-        subtitle="Demonstration record stored in temporary frontend state."
+        subtitle="Saved in MongoDB — faculty can sign in with their email & password."
       >
         <form onSubmit={handleSave} className="space-y-4">
+          {formError && (
+            <div className="rounded-xl border-2 border-black bg-[#FFD13B] p-3 text-xs font-bold">
+              {formError}
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormInput
               label="Faculty ID / GR Code"
@@ -197,8 +236,25 @@ export const AdminFaculty: React.FC = () => {
               label="Full Name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Dr.Meera Shah"
+              placeholder="e.g. Dr. Meera Shah"
               required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormInput
+              label="Email Address"
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="Auto-generated if blank"
+            />
+            <FormInput
+              label={editing ? 'New Password (Optional)' : 'Login Password'}
+              type="password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder={editing ? 'Leave blank to keep current' : 'Default: Faculty@123'}
             />
           </div>
 
@@ -253,8 +309,8 @@ export const AdminFaculty: React.FC = () => {
 
           <div className="flex justify-end gap-3 pt-2">
             <SecondaryButton onClick={() => setModalOpen(false)}>Cancel</SecondaryButton>
-            <PrimaryButton type="submit">
-              {editing ? 'Save Changes' : 'Add Faculty'}
+            <PrimaryButton type="submit" disabled={saving}>
+              {saving ? 'Saving...' : editing ? 'Save Changes' : 'Add Faculty'}
             </PrimaryButton>
           </div>
         </form>

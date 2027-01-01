@@ -13,6 +13,7 @@ export interface DemoExecutionBanner {
   totalTestCases?: number;
   runtimeMs?: number;
   memoryMb?: number;
+  isLive?: boolean;
 }
 
 interface SubmissionResultProps {
@@ -26,9 +27,9 @@ export const SubmissionResult: React.FC<SubmissionResultProps> = ({ result }) =>
         <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FFF9E8] mb-2">
           <Terminal className="w-5 h-5 text-black" />
         </div>
-        <p className="text-sm font-bold text-black">No demo run yet</p>
+        <p className="text-sm font-bold text-black">No run yet</p>
         <p className="text-xs text-black/65 mt-1 max-w-md">
-          Click <strong>Run (Demo Preview)</strong> or <strong>Submit (Demo)</strong> to preview simulated output. No external execution engine is connected.
+          Click <strong>Run Code</strong> or <strong>Submit</strong> to execute your solution against the FastAPI backend and save results to MongoDB.
         </p>
       </div>
     );
@@ -61,7 +62,7 @@ export const SubmissionResult: React.FC<SubmissionResultProps> = ({ result }) =>
           </div>
           <div className="flex items-center gap-2">
             <span className="rounded-md border-2 border-black bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
-              DEMO ONLY
+              {result.isLive ? 'LIVE RUNNER' : 'EVALUATED'}
             </span>
             {result.status && <StatusBadge status={result.status} />}
           </div>
@@ -75,7 +76,7 @@ export const SubmissionResult: React.FC<SubmissionResultProps> = ({ result }) =>
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-xl border-2 border-black bg-[#FFF9E8] p-2.5">
               <p className="text-[10px] font-extrabold uppercase text-black/60">
-                Demo Cases
+                Test Cases
               </p>
               <p className="font-display text-base font-bold text-black">
                 {result.passedTestCases} / {result.totalTestCases}
@@ -83,7 +84,7 @@ export const SubmissionResult: React.FC<SubmissionResultProps> = ({ result }) =>
             </div>
             <div className="rounded-xl border-2 border-black bg-[#FFF9E8] p-2.5">
               <p className="text-[10px] font-extrabold uppercase text-black/60">
-                Simulated Time
+                Runtime
               </p>
               <p className="font-display text-base font-bold text-black">
                 {result.runtimeMs ?? 32} ms
@@ -91,7 +92,7 @@ export const SubmissionResult: React.FC<SubmissionResultProps> = ({ result }) =>
             </div>
             <div className="rounded-xl border-2 border-black bg-[#FFF9E8] p-2.5">
               <p className="text-[10px] font-extrabold uppercase text-black/60">
-                Simulated Memory
+                Memory
               </p>
               <p className="font-display text-base font-bold text-black">
                 {result.memoryMb ?? 14.8} MB
@@ -103,7 +104,7 @@ export const SubmissionResult: React.FC<SubmissionResultProps> = ({ result }) =>
       {result.outputPreview && (
         <div className="rounded-xl border-2 border-black bg-white p-3">
           <p className="text-[10px] font-extrabold uppercase tracking-wider text-black/60 mb-1.5">
-            Frontend Demo Output Preview (Not Executed)
+            Output &amp; Diagnostics
           </p>
           <pre className="font-mono text-xs text-black whitespace-pre-wrap break-words">
             {result.outputPreview}

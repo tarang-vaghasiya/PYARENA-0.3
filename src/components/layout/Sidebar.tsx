@@ -27,7 +27,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const navigate = useNavigate();
-  const { setCurrentRole } = useApp();
+  const { logout } = useApp();
 
   const roleBadge: Record<Role, { label: string; bg: string }> = {
     admin: { label: 'ADMIN PORTAL', bg: 'bg-[#FFD13B]' },
@@ -36,7 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleLogout = () => {
-    setCurrentRole(null);
+    logout();
     onCloseMobile();
     navigate('/');
   };
@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="p-4 border-t-2 border-black bg-[#FFF9E8]">
         <div className="mb-3 rounded-xl border-2 border-black bg-white p-2.5 text-[11px] font-semibold text-black/75">
-          Frontend Demo Mode • Changes stay in temporary React state.
+          Live MongoDB Sync • Shared across all devices.
         </div>
         <button
           type="button"
@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-2.5 text-sm font-bold text-black neo-shadow-sm neo-btn hover:bg-[#FFD13B] cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
-          <span>Logout to Role Select</span>
+          <span>Sign Out</span>
         </button>
       </div>
     </div>

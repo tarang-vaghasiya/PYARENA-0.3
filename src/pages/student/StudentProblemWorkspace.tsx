@@ -25,7 +25,7 @@ import {
 } from '../../components/editor/SubmissionResult';
 import { useApp } from '../../context/AppContext';
 import { StudentLayout } from '../../layouts/StudentLayout';
-import type { Language, SubmissionStatus } from '../../types';
+import type { Language } from '../../types';
 
 const LANGUAGES: Language[] = ['Python', 'JavaScript', 'C', 'C++'];
 
@@ -36,7 +36,8 @@ export const StudentProblemWorkspace: React.FC = () => {
     questions,
     solvedQuestionIds,
     editorSettings,
-    addDemoSubmission,
+    runCode,
+    submitCode,
   } = useApp();
 
   const published = useMemo(
@@ -65,6 +66,7 @@ export const StudentProblemWorkspace: React.FC = () => {
   const [bottomTab, setBottomTab] = useState<'cases' | 'custom' | 'output'>('cases');
   const [mobileTab, setMobileTab] = useState<'problem' | 'editor' | 'console'>('problem');
   const [demoResult, setDemoResult] = useState<DemoExecutionBanner | null>(null);
+  const [executing, setExecuting] = useState(false);
   const [copiedSample, setCopiedSample] = useState(false);
 
   // Resizable panel percentages on desktop
@@ -119,65 +121,86 @@ export const StudentProblemWorkspace: React.FC = () => {
     setTimeout(() => setCopiedSample(false), 1800);
   };
 
-  const handleDemoRun = () => {
+  const handleDemoRun = async () => {
     const selectedCase = question.testCases[activeCaseIdx] ?? question.testCases[0];
     const previewInput =
       bottomTab === 'custom' && customInput.trim()
         ? customInput
         : selectedCase?.input ?? question.sampleInput;
 
-    setDemoResult({
-      mode: 'run',
-      title: `Frontend Demo Preview (${language})`,
-      message:
-        'Frontend-only demonstration: code was NOT executed on a server or Judge0. Below is a preview against the selected sample case.',
-      outputPreview: `Input Used:\n${previewInput}\n\nExpected Sample Output:\n${
-        selectedCase?.expectedOutput ?? question.sampleOutput
-      }\n\nCode Length: ${currentCode.trim().length} characters`,
-    });
-    setBottomTab('output');
-    setMobileTab('console');
+    setExecuting(true);
+    try {
+      const res = await runCode({
+        questionId: question.id,
+        language,
+        code: currentCode,
+        customInput: previewInput,
+      });
+
+      setDemoResult({
+        mode: 'run',
+        isLive: res.executed,
+        title: res.title,
+        message: res.message,
+        runtimeMs: res.runtimeMs,
+        outputPreview: res.executed
+          ? `Input Used:\n${previewInput || '(none)'}\n\nStdout:\n${
+              res.stdout || '(empty)'
+            }${res.stderr ? `\n\nStderr:\n${res.stderr}` : ''}`
+          : `Input Used:\n${previewInput}\n\nExpected Sample Output:\n${
+              selectedCase?.expectedOutput ?? question.sampleOutput
+            }`,
+      });
+    } catch (err) {
+      setDemoResult({
+        mode: 'run',
+        title: 'Execution Error',
+        message: err instanceof Error ? err.message : 'Failed to run code.',
+      });
+    } finally {
+      setExecuting(false);
+      setBottomTab('output');
+      setMobileTab('console');
+    }
   };
 
-  const handleDemoSubmit = () => {
-    const trimmed = currentCode.trim();
-    const totalTC = Math.max(1, question.testCases.length);
-    const hasSubstantialCode = trimmed.length >= 25;
+  const handleDemoSubmit = async () => {
+    setExecuting(true);
+    try {
+      const res = await submitCode({
+        question,
+        language,
+        code: currentCode,
+      });
+      const recorded = res.submission;
 
-    const status: SubmissionStatus = hasSubstantialCode
-      ? 'Accepted'
-      : 'Wrong Answer';
-    const passedTC = hasSubstantialCode ? totalTC : 0;
-
-    const recorded = addDemoSubmission({
-      question,
-      language,
-      code: currentCode,
-      status,
-      passedTestCases: passedTC,
-      totalTestCases: totalTC,
-    });
-
-    setDemoResult({
-      mode: 'submit',
-      status,
-      title:
-        status === 'Accepted'
-          ? 'DEMO Submission Recorded — Simulated Accepted'
-          : 'DEMO Submission Recorded — Simulated Wrong Answer',
-      message:
-        'SIMULATED DEMO RESULT: No live compiler or Judge0 engine ran your code. This demonstration verdict has been saved to your temporary session history.',
-      passedTestCases: passedTC,
-      totalTestCases: totalTC,
-      runtimeMs: recorded.runtimeMs,
-      memoryMb: recorded.memoryMb,
-      outputPreview:
-        status === 'Accepted'
-          ? `Expected Sample Output:\n${question.sampleOutput}\n\nStatus: Marked as Solved in session state (DEMO).`
-          : 'Your editor buffer is too short (< 25 chars). Restore or write code to simulate an Accepted DEMO verdict.',
-    });
-    setBottomTab('output');
-    setMobileTab('console');
+      setDemoResult({
+        mode: 'submit',
+        isLive: !recorded.isDemoSimulated,
+        status: recorded.status,
+        title:
+          recorded.status === 'Accepted'
+            ? 'Accepted — Saved to MongoDB'
+            : `Submission Verdict: ${recorded.status}`,
+        message: res.detailMessage,
+        passedTestCases: recorded.passedTestCases,
+        totalTestCases: recorded.totalTestCases,
+        runtimeMs: recorded.runtimeMs,
+        memoryMb: recorded.memoryMb,
+        outputPreview: res.outputPreview,
+      });
+    } catch (err) {
+      setDemoResult({
+        mode: 'submit',
+        status: 'Runtime Error',
+        title: 'Submission Failed',
+        message: err instanceof Error ? err.message : 'Failed to submit code.',
+      });
+    } finally {
+      setExecuting(false);
+      setBottomTab('output');
+      setMobileTab('console');
+    }
   };
 
   // Drag handlers for desktop splitters
@@ -365,16 +388,18 @@ export const StudentProblemWorkspace: React.FC = () => {
           size="sm"
           variant="white"
           icon={<Play className="w-3.5 h-3.5" />}
-          onClick={handleDemoRun}
+          onClick={() => void handleDemoRun()}
+          disabled={executing}
         >
-          Run (Demo)
+          {executing ? 'Running...' : 'Run Code'}
         </SecondaryButton>
         <PrimaryButton
           size="sm"
           icon={<Send className="w-3.5 h-3.5" />}
-          onClick={handleDemoSubmit}
+          onClick={() => void handleDemoSubmit()}
+          disabled={executing}
         >
-          Submit (Demo)
+          {executing ? 'Submitting...' : 'Submit'}
         </PrimaryButton>
       </div>
     </div>
@@ -423,7 +448,7 @@ export const StudentProblemWorkspace: React.FC = () => {
         </div>
 
         <span className="text-[10px] font-extrabold uppercase tracking-wider text-black/60">
-          Frontend Demo Console • No External Judge
+          FastAPI Runner • MongoDB Submissions
         </span>
       </div>
 

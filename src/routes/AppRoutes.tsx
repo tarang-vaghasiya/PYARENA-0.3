@@ -1,5 +1,6 @@
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { RoleSelection } from '../pages/RoleSelection';
 import { AdminActivityLogs } from '../pages/admin/AdminActivityLogs';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
@@ -26,39 +27,214 @@ import { StudentSubmissions } from '../pages/student/StudentSubmissions';
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
-      {/* Role Selection Landing Page */}
+      {/* Login & Account Creation Landing Page */}
       <Route path="/" element={<RoleSelection />} />
 
       {/* Admin Routes */}
-      <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
-      <Route path="/admin/dashboard" element={<AdminDashboard />} />
-      <Route path="/admin/students" element={<AdminStudents />} />
-      <Route path="/admin/groups" element={<AdminGroups />} />
-      <Route path="/admin/faculty" element={<AdminFaculty />} />
-      <Route path="/admin/questions" element={<AdminQuestions />} />
-      <Route path="/admin/submissions" element={<AdminSubmissions />} />
-      <Route path="/admin/activity-logs" element={<AdminActivityLogs />} />
-      <Route path="/admin/settings" element={<AdminSettings />} />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <Navigate to="/admin/dashboard" replace />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/students"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminStudents />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/groups"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminGroups />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/faculty"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminFaculty />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/questions"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminQuestions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/submissions"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminSubmissions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/activity-logs"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminActivityLogs />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/settings"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminSettings />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Faculty Routes */}
-      <Route path="/faculty" element={<Navigate to="/faculty/dashboard" replace />} />
-      <Route path="/faculty/dashboard" element={<FacultyDashboard />} />
-      <Route path="/faculty/questions" element={<FacultyQuestions />} />
-      <Route path="/faculty/questions/create" element={<FacultyQuestionForm />} />
-      <Route path="/faculty/questions/:id/edit" element={<FacultyQuestionForm />} />
-      <Route path="/faculty/groups" element={<FacultyGroups />} />
-      <Route path="/faculty/submissions" element={<FacultySubmissions />} />
-      <Route path="/faculty/settings" element={<FacultySettings />} />
+      <Route
+        path="/faculty"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <Navigate to="/faculty/dashboard" replace />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/questions"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyQuestions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/questions/create"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyQuestionForm />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/questions/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyQuestionForm />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/groups"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyGroups />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/submissions"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultySubmissions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/settings"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultySettings />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Student Routes */}
-      <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
-      <Route path="/student/dashboard" element={<StudentDashboard />} />
-      <Route path="/student/problems" element={<StudentProblems />} />
-      <Route path="/student/problems/:id" element={<StudentProblemWorkspace />} />
-      <Route path="/student/submissions" element={<StudentSubmissions />} />
-      <Route path="/student/progress" element={<StudentProgress />} />
-      <Route path="/student/profile" element={<StudentProfile />} />
-      <Route path="/student/settings" element={<StudentSettings />} />
+      <Route
+        path="/student"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <Navigate to="/student/dashboard" replace />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/problems"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentProblems />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/problems/:id"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentProblemWorkspace />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/submissions"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentSubmissions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/progress"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentProgress />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/profile"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/settings"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentSettings />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />

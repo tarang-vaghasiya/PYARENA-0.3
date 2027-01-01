@@ -70,31 +70,31 @@ export const AdminSettings: React.FC = () => {
           </div>
         </div>
 
-        {/* Reset State Card */}
+        {/* Sync Card */}
         <div className="rounded-2xl border-2 border-black bg-white p-6 neo-shadow flex flex-col justify-between">
           <div>
-            <h2 className="font-display text-lg font-bold">Demonstration State Controls</h2>
+            <h2 className="font-display text-lg font-bold">MongoDB &amp; FastAPI Sync</h2>
             <p className="mt-2 text-sm leading-relaxed text-black/75">
-              All student, faculty, question, and submission edits are stored strictly in
-              temporary frontend React state. There is no database, backend server, or
-              credential check.
+              All student accounts, faculty profiles, coding questions, groups, and
+              submissions are stored in MongoDB and shared across every computer logged
+              into this backend.
             </p>
             {resetDone && (
               <div className="mt-4 rounded-xl border-2 border-black bg-[#8EE3C3] p-3 text-xs font-bold">
-                All demonstration datasets have been restored to their initial defaults!
+                Refreshed live data from MongoDB!
               </div>
             )}
           </div>
 
           <div className="mt-6 pt-4 border-t border-black/15 flex items-center justify-between gap-3">
             <span className="text-xs font-bold text-black/65">
-              Restore 20 students, 3 faculty, 30 questions & 50 submissions
+              Pull the latest students, questions &amp; submissions from MongoDB
             </span>
             <PrimaryButton
               icon={<RotateCcw className="w-4 h-4" />}
               onClick={handleReset}
             >
-              Reset Demo Data
+              Sync Live Data
             </PrimaryButton>
           </div>
         </div>

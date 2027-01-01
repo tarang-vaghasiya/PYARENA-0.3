@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Sparkles } from 'lucide-react';
+import { LogOut, Menu, RefreshCw, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { Role } from '../../types';
 
@@ -20,14 +20,15 @@ export const Topbar: React.FC<TopbarProps> = ({
   actions,
 }) => {
   const navigate = useNavigate();
-  const { admins, activeAdminIndex, activeFaculty, activeStudent, setCurrentRole } =
+  const { authUser, admins, activeAdminIndex, activeFaculty, activeStudent, logout, refreshData } =
     useApp();
+  const [syncing, setSyncing] = useState(false);
 
   const identity =
     role === 'admin'
       ? {
-          name: admins[activeAdminIndex]?.name ?? 'Admin Demo',
-          code: admins[activeAdminIndex]?.grNumber ?? 'ADM001',
+          name: authUser?.name ?? admins[activeAdminIndex]?.name ?? 'Admin',
+          code: authUser?.grNumber ?? admins[activeAdminIndex]?.grNumber ?? 'ADM001',
           chipBg: 'bg-[#FFD13B]',
         }
       : role === 'faculty'
@@ -43,8 +44,17 @@ export const Topbar: React.FC<TopbarProps> = ({
         };
 
   const handleLogout = () => {
-    setCurrentRole(null);
+    logout();
     navigate('/');
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      await refreshData();
+    } finally {
+      setSyncing(false);
+    }
   };
 
   return (
@@ -84,12 +94,23 @@ export const Topbar: React.FC<TopbarProps> = ({
 
           <button
             type="button"
+            onClick={handleSync}
+            disabled={syncing}
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black neo-shadow-sm neo-btn hover:bg-[#8EE3C3] cursor-pointer disabled:opacity-60"
+            title="Sync latest data from MongoDB"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+            <span className="hidden md:inline">{syncing ? 'Syncing...' : 'Sync'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleLogout}
             className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black neo-shadow-sm neo-btn hover:bg-[#FFD13B] cursor-pointer"
-            title="Return to Role Selection"
+            title="Sign out"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Switch Role</span>
+            <span className="hidden sm:inline">Sign Out</span>
           </button>
         </div>
       </div>

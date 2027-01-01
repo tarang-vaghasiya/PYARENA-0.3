@@ -18,6 +18,7 @@ export interface Student {
   id: string;
   grNumber: string;
   name: string;
+  email?: string;
   department: string;
   semester: number;
   solvedCount: number;
@@ -32,6 +33,7 @@ export interface FacultyMember {
   id: string;
   grNumber: string;
   name: string;
+  email?: string;
   department: string;
   designation: string;
   specialization: string;
@@ -44,9 +46,30 @@ export interface AdminProfile {
   id: string;
   grNumber: string;
   name: string;
+  email?: string;
   title: string;
   department: string;
   role: 'Admin';
+}
+
+export interface AuthUser {
+  id: string;
+  grNumber: string;
+  name: string;
+  email: string;
+  role: Role;
+  department: string;
+  semester?: number;
+  designation?: string;
+  specialization?: string;
+  title?: string;
+  solvedCount: number;
+  totalScore: number;
+  streakDays: number;
+  solvedQuestionIds: string[];
+  questionsCreated: number;
+  status: RecordStatus;
+  joinedAt: string;
 }
 
 export interface ExampleCase {

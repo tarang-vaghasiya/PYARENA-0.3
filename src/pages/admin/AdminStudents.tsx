@@ -15,6 +15,8 @@ import type { RecordStatus, Student } from '../../types';
 interface StudentFormState {
   grNumber: string;
   name: string;
+  email: string;
+  password: string;
   department: string;
   semester: number;
   solvedCount: number;
@@ -26,6 +28,8 @@ interface StudentFormState {
 const EMPTY_FORM: StudentFormState = {
   grNumber: '',
   name: '',
+  email: '',
+  password: '',
   department: 'Computer Engineering',
   semester: 5,
   solvedCount: 0,
@@ -35,7 +39,7 @@ const EMPTY_FORM: StudentFormState = {
 };
 
 export const AdminStudents: React.FC = () => {
-  const { students, addStudent, updateStudent, deleteStudent } = useApp();
+  const { students, addStudent, updateStudent, deleteStudent, refreshData } = useApp();
 
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
@@ -45,6 +49,7 @@ export const AdminStudents: React.FC = () => {
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [form, setForm] = useState<StudentFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
 
@@ -59,6 +64,7 @@ export const AdminStudents: React.FC = () => {
       const matchesSearch =
         !q ||
         s.name.toLowerCase().includes(q) ||
+        (s.email ?? '').toLowerCase().includes(q) ||
         s.grNumber.toLowerCase().includes(q) ||
         s.department.toLowerCase().includes(q);
       const matchesDept = deptFilter === 'All' || s.department === deptFilter;
@@ -82,6 +88,8 @@ export const AdminStudents: React.FC = () => {
     setForm({
       grNumber: stu.grNumber,
       name: stu.name,
+      email: stu.email ?? '',
+      password: '',
       department: stu.department,
       semester: stu.semester,
       solvedCount: stu.solvedCount,
@@ -93,19 +101,43 @@ export const AdminStudents: React.FC = () => {
     setModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.grNumber.trim() || !form.name.trim()) {
       setFormError('GR Number and Student Name are required.');
       return;
     }
-
-    if (editingStudent) {
-      updateStudent(editingStudent.id, form);
-    } else {
-      addStudent(form);
+    if (form.password && form.password.length < 6) {
+      setFormError('Password must be at least 6 characters.');
+      return;
     }
-    setModalOpen(false);
+
+    setSaving(true);
+    setFormError('');
+    try {
+      const payload = {
+        grNumber: form.grNumber.trim(),
+        name: form.name.trim(),
+        email: form.email.trim() || undefined,
+        password: form.password.trim() || undefined,
+        department: form.department,
+        semester: form.semester,
+        solvedCount: form.solvedCount,
+        totalScore: form.totalScore,
+        streakDays: form.streakDays,
+        status: form.status,
+      };
+      if (editingStudent) {
+        await updateStudent(editingStudent.id, payload);
+      } else {
+        await addStudent(payload);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to save student.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const columns: Column<Student>[] = [
@@ -120,11 +152,12 @@ export const AdminStudents: React.FC = () => {
     },
     {
       key: 'name',
-      header: 'Student Name',
+      header: 'Student Name & Email',
       render: (s) => (
         <div>
           <p className="font-bold text-black">{s.name}</p>
-          <p className="text-xs text-black/60">{s.department}</p>
+          <p className="text-xs text-black/65 font-mono">{s.email || '—'}</p>
+          <p className="text-[11px] text-black/55">{s.department}</p>
         </div>
       ),
     },
@@ -183,15 +216,20 @@ export const AdminStudents: React.FC = () => {
   return (
     <AdminLayout
       title="Student Directory"
-      subtitle={`Showing ${filtered.length} of ${students.length} demonstration student records (in-memory React state)`}
+      subtitle={`Showing ${filtered.length} of ${students.length} registered students in MongoDB`}
       topbarActions={
-        <PrimaryButton
-          size="sm"
-          icon={<Plus className="w-4 h-4" />}
-          onClick={openAddModal}
-        >
-          Add Student
-        </PrimaryButton>
+        <div className="flex items-center gap-2">
+          <SecondaryButton size="sm" onClick={() => void refreshData()}>
+            Refresh List
+          </SecondaryButton>
+          <PrimaryButton
+            size="sm"
+            icon={<Plus className="w-4 h-4" />}
+            onClick={openAddModal}
+          >
+            Add Student
+          </PrimaryButton>
+        </div>
       }
     >
       {/* Filters */}
@@ -234,8 +272,8 @@ export const AdminStudents: React.FC = () => {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingStudent ? 'Edit Demo Student' : 'Add Demo Student'}
-        subtitle="Temporary frontend state only — no database persistence."
+        title={editingStudent ? 'Edit Student Account' : 'Add Student Account'}
+        subtitle="Saved directly in MongoDB — visible across all computers immediately."
       >
         <form onSubmit={handleSave} className="space-y-4">
           {formError && (
@@ -258,6 +296,23 @@ export const AdminStudents: React.FC = () => {
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="e.g. Riya Patel"
               required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormInput
+              label="Email Address"
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="Auto-generated if left blank"
+            />
+            <FormInput
+              label={editingStudent ? 'New Password (Optional)' : 'Login Password'}
+              type="password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder={editingStudent ? 'Leave blank to keep current' : 'Default: Student@123'}
             />
           </div>
 
@@ -328,8 +383,8 @@ export const AdminStudents: React.FC = () => {
 
           <div className="flex justify-end gap-3 pt-2">
             <SecondaryButton onClick={() => setModalOpen(false)}>Cancel</SecondaryButton>
-            <PrimaryButton type="submit">
-              {editingStudent ? 'Save Changes' : 'Add Student'}
+            <PrimaryButton type="submit" disabled={saving}>
+              {saving ? 'Saving...' : editingStudent ? 'Save Changes' : 'Add Student'}
             </PrimaryButton>
           </div>
         </form>
