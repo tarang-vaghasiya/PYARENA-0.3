@@ -388,18 +388,22 @@ async def submit_or_run_code(
     await db.submissions.insert_one({**submission_doc})
 
     newly_solved = False
+    points_earned = 0
+    current_score = int(current_user.get("totalScore", 0))
     if final_status == "Accepted" and current_user.get("role") == "student":
         solved_ids = set(current_user.get("solvedQuestionIds", []))
         if question["id"] not in solved_ids:
             newly_solved = True
-            points = DIFFICULTY_POINTS.get(question.get("difficulty", "Easy"), 60)
+            points_earned = DIFFICULTY_POINTS.get(question.get("difficulty", "Easy"), 60)
             await db.users.update_one(
                 {"id": current_user["id"]},
                 {
                     "$addToSet": {"solvedQuestionIds": question["id"]},
-                    "$inc": {"solvedCount": 1, "totalScore": points},
+                    "$inc": {"solvedCount": 1, "totalScore": points_earned},
                 },
             )
+            current_score += points_earned
+            detail_message = f"All test cases passed! You earned +{points_earned} Arena Points."
 
     await record_activity(
         current_user["name"],
@@ -412,6 +416,8 @@ async def submit_or_run_code(
     return {
         "submission": submission_doc,
         "newlySolved": newly_solved,
+        "pointsEarned": points_earned,
+        "totalScore": current_score,
         "detailMessage": detail_message,
         "outputPreview": output_preview,
     }

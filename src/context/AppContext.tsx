@@ -5,6 +5,7 @@ import {
   setStoredToken,
   type RunCodeResponse,
   type SubmitCodeResponse,
+  type UnlockHintResponse,
 } from '../services/api';
 import type {
   ActivityLog,
@@ -82,6 +83,7 @@ interface AppContextValue {
   updateQuestion: (id: string, updates: Partial<CodingQuestion>) => Promise<CodingQuestion>;
   deleteQuestion: (id: string) => Promise<void>;
   toggleQuestionStatus: (id: string) => Promise<void>;
+  unlockHint: (questionId: string, hintIndex: number) => Promise<UnlockHintResponse>;
 
   submissions: Submission[];
   runCode: (payload: {
@@ -110,6 +112,7 @@ const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
   tabSize: 4,
   wordWrap: true,
   minimap: false,
+  theme: 'vs',
 };
 
 const EDITOR_SETTINGS_KEY = 'pyarena_editor_settings';
@@ -423,6 +426,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setQuestions((prev) => prev.map((q) => (q.id === id ? updated : q)));
   };
 
+  const unlockHint = async (
+    questionId: string,
+    hintIndex: number
+  ): Promise<UnlockHintResponse> => {
+    const res = await api.unlockHint(questionId, hintIndex);
+    setAuthUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            totalScore: res.totalScore,
+            unlockedHints: res.unlockedHints,
+          }
+        : prev
+    );
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === authUser?.id ? { ...s, totalScore: res.totalScore } : s
+      )
+    );
+    setQuestions((prev) =>
+      prev.map((q) => {
+        if (q.id !== questionId || !q.hints) return q;
+        return {
+          ...q,
+          hints: q.hints.map((h) =>
+            h.index === hintIndex
+              ? { ...h, unlocked: true, content: res.content }
+              : h
+          ),
+        };
+      })
+    );
+    return res;
+  };
+
   const runCode: AppContextValue['runCode'] = async ({
     questionId,
     language,
@@ -505,6 +543,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateQuestion,
     deleteQuestion,
     toggleQuestionStatus,
+    unlockHint,
     submissions,
     runCode,
     submitCode,

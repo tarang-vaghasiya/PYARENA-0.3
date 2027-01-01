@@ -69,6 +69,7 @@ export interface AuthUser {
   totalScore: number;
   streakDays: number;
   solvedQuestionIds: string[];
+  unlockedHints?: string[];
   questionsCreated: number;
   status: RecordStatus;
   joinedAt: string;
@@ -88,6 +89,14 @@ export interface TestCase {
   isHidden?: boolean;
 }
 
+export interface QuestionHint {
+  index: number;
+  title: string;
+  cost: number;
+  unlocked: boolean;
+  content: string | null;
+}
+
 export interface CodingQuestion {
   id: string;
   number: number;
@@ -103,6 +112,7 @@ export interface CodingQuestion {
   sampleOutput: string;
   testCases: TestCase[];
   starterCode: Record<Language, string>;
+  hints?: QuestionHint[];
   status: QuestionStatus;
   createdBy: string;
   createdAt: string;
@@ -157,4 +167,5 @@ export interface EditorSettings {
   tabSize: number;
   wordWrap: boolean;
   minimap: boolean;
+  theme?: 'vs' | 'vs-dark';
 }

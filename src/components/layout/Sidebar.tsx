@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="p-4 border-t-2 border-black bg-[#FFF9E8]">
         <div className="mb-3 rounded-xl border-2 border-black bg-white p-2.5 text-[11px] font-semibold text-black/75">
-          Live MongoDB Sync • Shared across all devices.
+          Cloud Sync Active • Shared across all devices.
         </div>
         <button
           type="button"

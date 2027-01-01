@@ -13,6 +13,8 @@ export interface DemoExecutionBanner {
   totalTestCases?: number;
   runtimeMs?: number;
   memoryMb?: number;
+  pointsEarned?: number;
+  totalScore?: number;
   isLive?: boolean;
 }
 
@@ -29,7 +31,7 @@ export const SubmissionResult: React.FC<SubmissionResultProps> = ({ result }) =>
         </div>
         <p className="text-sm font-bold text-black">No run yet</p>
         <p className="text-xs text-black/65 mt-1 max-w-md">
-          Click <strong>Run Code</strong> or <strong>Submit</strong> to execute your solution against the FastAPI backend and save results to MongoDB.
+          Click <strong>Run Code</strong> to test against sample or custom input, or <strong>Submit</strong> to check all test cases and earn Arena Points.
         </p>
       </div>
     );
@@ -68,6 +70,14 @@ export const SubmissionResult: React.FC<SubmissionResultProps> = ({ result }) =>
           </div>
         </div>
         <p className="mt-1.5 text-xs font-semibold text-black/85">{result.message}</p>
+        {typeof result.pointsEarned === 'number' && result.pointsEarned > 0 && (
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-[#FFD13B] px-2.5 py-1 text-xs font-extrabold text-black">
+            <span>+{result.pointsEarned} Arena Points Earned!</span>
+            {typeof result.totalScore === 'number' && (
+              <span className="opacity-80">• Total: {result.totalScore} pts</span>
+            )}
+          </div>
+        )}
       </div>
 
       {result.mode === 'submit' &&

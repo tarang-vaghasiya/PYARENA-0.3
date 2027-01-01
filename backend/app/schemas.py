@@ -1,5 +1,6 @@
+import re
 from typing import Literal, Optional
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 RoleType = Literal["admin", "faculty", "student"]
 DifficultyType = Literal["Easy", "Medium", "Hard"]
@@ -9,12 +10,41 @@ RecordStatusType = Literal["Active", "Inactive"]
 
 
 class RegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
-    password: str = Field(..., min_length=6, max_length=128)
+    password: str = Field(..., min_length=8, max_length=128)
     grNumber: Optional[str] = Field(default=None, max_length=32)
     department: str = Field(default="Computer Engineering", max_length=100)
     semester: int = Field(default=1, ge=1, le=8)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        cleaned = " ".join(v.strip().split())
+        if len(cleaned) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return cleaned
+
+    @field_validator("password")
+    @classmethod
+    def validate_strong_password(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("Password must be at least 8 characters long.")
+        if not re.search(r"[A-Z]", v):
+            raise ValueError("Password must include at least one uppercase letter (A-Z).")
+        if not re.search(r"[a-z]", v):
+            raise ValueError("Password must include at least one lowercase letter (a-z).")
+        if not re.search(r"\d", v):
+            raise ValueError("Password must include at least one number (0-9).")
+        if not re.search(r"[^A-Za-z0-9]", v):
+            raise ValueError("Password must include at least one special character (e.g. @, #, !, $).")
+        return v
+
+
+class UnlockHintRequest(BaseModel):
+    hintIndex: int = Field(..., ge=0, le=2)
 
 
 class LoginRequest(BaseModel):
@@ -98,6 +128,7 @@ class QuestionCreate(BaseModel):
     sampleOutput: str = ""
     testCases: list[TestCaseModel] = Field(default_factory=list)
     starterCode: dict[str, str] = Field(default_factory=dict)
+    hints: Optional[list[str]] = None
     status: QuestionStatusType = "Published"
     createdBy: Optional[str] = None
 
@@ -114,6 +145,7 @@ class QuestionUpdate(BaseModel):
     sampleOutput: Optional[str] = None
     testCases: Optional[list[TestCaseModel]] = None
     starterCode: Optional[dict[str, str]] = None
+    hints: Optional[list[str]] = None
     status: Optional[QuestionStatusType] = None
 
 

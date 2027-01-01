@@ -1,8 +1,10 @@
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+import time
 from typing import Any
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from .config import settings
 from .database import get_db
@@ -94,3 +96,24 @@ def require_roles(*allowed_roles: str):
         return current_user
 
     return role_checker
+
+
+_rate_buckets: dict[str, list[float]] = defaultdict(list)
+
+
+def rate_limit(max_requests: int = 15, window_seconds: int = 60):
+    async def limiter(request: Request) -> None:
+        client_ip = request.client.host if request.client else "unknown"
+        key = f"{request.url.path}:{client_ip}"
+        now = time.monotonic()
+        cutoff = now - window_seconds
+        recent = [ts for ts in _rate_buckets[key] if ts > cutoff]
+        if len(recent) >= max_requests:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many attempts. Please wait a minute and try again.",
+            )
+        recent.append(now)
+        _rate_buckets[key] = recent
+
+    return limiter

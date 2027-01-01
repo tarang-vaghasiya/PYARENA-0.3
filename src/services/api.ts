@@ -90,6 +90,16 @@ export interface BootstrapResponse {
   submissions: Submission[];
   activityLogs: ActivityLog[];
   solvedQuestionIds: string[];
+  unlockedHints?: string[];
+}
+
+export interface UnlockHintResponse {
+  questionId: string;
+  hintIndex: number;
+  content: string;
+  cost: number;
+  totalScore: number;
+  unlockedHints: string[];
 }
 
 export interface RunCodeResponse {
@@ -106,6 +116,8 @@ export interface RunCodeResponse {
 export interface SubmitCodeResponse {
   submission: Submission;
   newlySolved: boolean;
+  pointsEarned?: number;
+  totalScore?: number;
   detailMessage: string;
   outputPreview: string;
 }
@@ -199,6 +211,12 @@ export const api = {
   deleteQuestion: (id: string) =>
     request<{ deleted: boolean; id: string }>(`/questions/${id}`, {
       method: 'DELETE',
+    }),
+
+  unlockHint: (questionId: string, hintIndex: number) =>
+    request<UnlockHintResponse>(`/questions/${questionId}/unlock-hint`, {
+      method: 'POST',
+      body: JSON.stringify({ hintIndex }),
     }),
 
   createGroup: (payload: Partial<StudentGroup>) =>

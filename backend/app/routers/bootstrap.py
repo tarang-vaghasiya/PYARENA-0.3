@@ -69,17 +69,20 @@ async def get_bootstrap_data(current_user: dict[str, Any] = Depends(get_current_
         for a in admin_docs
     ]
 
+    unlocked_set = set(current_user.get("unlockedHints", []))
     return {
         "students": [serialize_student(s, include_email=is_staff) for s in students_docs],
         "faculty": [serialize_faculty(f, include_email=is_staff) for f in faculty_docs],
         "admins": admins,
         "questions": [
-            serialize_question(q, hide_hidden_cases=is_student) for q in question_docs
+            serialize_question(q, hide_hidden_cases=is_student, unlocked_hints=unlocked_set)
+            for q in question_docs
         ],
         "studentGroups": groups_docs,
         "submissions": submission_docs,
         "activityLogs": logs_docs,
         "solvedQuestionIds": current_user.get("solvedQuestionIds", []),
+        "unlockedHints": current_user.get("unlockedHints", []),
     }
 
 

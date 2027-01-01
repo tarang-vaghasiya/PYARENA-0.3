@@ -8,6 +8,7 @@ from ..security import (
     create_access_token,
     get_current_user,
     hash_password,
+    rate_limit,
     verify_password,
 )
 from ..utils import today_date
@@ -31,13 +32,18 @@ def serialize_auth_user(doc: dict[str, Any]) -> dict[str, Any]:
         "totalScore": doc.get("totalScore", 0),
         "streakDays": doc.get("streakDays", 0),
         "solvedQuestionIds": doc.get("solvedQuestionIds", []),
+        "unlockedHints": doc.get("unlockedHints", []),
         "questionsCreated": doc.get("questionsCreated", 0),
         "status": doc.get("status", "Active"),
         "joinedAt": doc.get("joinedAt", today_date()),
     }
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=60))],
+)
 async def register_student(payload: RegisterRequest):
     db = get_db()
     email_lower = payload.email.strip().lower()
@@ -76,9 +82,10 @@ async def register_student(payload: RegisterRequest):
         "department": payload.department.strip() or "Computer Engineering",
         "semester": payload.semester,
         "solvedCount": 0,
-        "totalScore": 0,
+        "totalScore": 30,
         "streakDays": 1,
         "solvedQuestionIds": [],
+        "unlockedHints": [],
         "status": "Active",
         "joinedAt": today_date(),
     }
@@ -99,7 +106,10 @@ async def register_student(payload: RegisterRequest):
     }
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    dependencies=[Depends(rate_limit(max_requests=15, window_seconds=60))],
+)
 async def login_user(payload: LoginRequest):
     db = get_db()
     email_lower = payload.email.strip().lower()
