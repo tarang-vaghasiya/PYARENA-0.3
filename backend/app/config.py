@@ -27,6 +27,9 @@ class Settings:
     CPU_TIME_LIMIT: float = float(os.getenv("CPU_TIME_LIMIT", "2"))
     WALL_TIME_LIMIT: float = float(os.getenv("WALL_TIME_LIMIT", "5"))
     MEMORY_LIMIT_KB: int = int(os.getenv("MEMORY_LIMIT_KB", "128000"))
+    ALLOW_LOCAL_FALLBACK: bool = (
+        os.getenv("ALLOW_LOCAL_FALLBACK", "true").strip().lower() in ("1", "true", "yes")
+    )
 
 
 settings = Settings()

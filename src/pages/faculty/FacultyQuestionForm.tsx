@@ -266,10 +266,23 @@ export const FacultyQuestionForm: React.FC = () => {
                 key={tc.id}
                 className="rounded-xl border-2 border-black bg-[#FFF9E8] p-4 space-y-3"
               >
-                <div className="flex items-center justify-between">
-                  <span className="rounded-md border border-black bg-white px-2.5 py-0.5 text-xs font-extrabold">
-                    Case #{idx + 1}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md border border-black bg-white px-2.5 py-0.5 text-xs font-extrabold">
+                      Case #{idx + 1}
+                    </span>
+                    <label className="inline-flex items-center gap-1.5 rounded-md border border-black bg-white px-2 py-0.5 text-[11px] font-bold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(tc.isHidden)}
+                        onChange={(e) =>
+                          updateTestCaseRow(tc.id, { isHidden: e.target.checked })
+                        }
+                        className="accent-black"
+                      />
+                      <span>{tc.isHidden ? 'Hidden (Private)' : 'Public (Sample)'}</span>
+                    </label>
+                  </div>
                   <button
                     type="button"
                     onClick={() => removeTestCaseRow(tc.id)}

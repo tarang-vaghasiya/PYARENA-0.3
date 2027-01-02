@@ -10,9 +10,22 @@ export type SubmissionStatus =
   | 'Accepted'
   | 'Wrong Answer'
   | 'Time Limit Exceeded'
+  | 'Memory Limit Exceeded'
   | 'Runtime Error'
   | 'Compilation Error'
   | 'Execution Error';
+
+export interface TestCaseResult {
+  caseNumber: number;
+  isHidden: boolean;
+  status: SubmissionStatus;
+  runtimeMs: number;
+  memoryMb: number;
+  input?: string;
+  expectedOutput?: string;
+  actualOutput?: string;
+  error?: string;
+}
 
 export type RecordStatus = 'Active' | 'Inactive';
 
@@ -131,6 +144,7 @@ export interface Submission {
   runtimeMs: number;
   memoryMb: number;
   passedTestCases: number;
+  failedTestCases?: number;
   totalTestCases: number;
   submittedAt: string;
   code: string;

@@ -8,6 +8,7 @@ import type {
   Student,
   StudentGroup,
   Submission,
+  TestCaseResult,
 } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
@@ -120,6 +121,8 @@ export interface SubmitCodeResponse {
   totalScore?: number;
   detailMessage: string;
   outputPreview: string;
+  failedTestCases?: number;
+  testResults?: TestCaseResult[];
 }
 
 export const api = {

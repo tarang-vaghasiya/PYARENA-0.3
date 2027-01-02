@@ -29,6 +29,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) =
     normalized === 'wrong answer' ||
     normalized === 'runtime error' ||
     normalized === 'compilation error' ||
+    normalized === 'memory limit exceeded' ||
     normalized === 'execution error' ||
     normalized === 'inactive'
   ) {

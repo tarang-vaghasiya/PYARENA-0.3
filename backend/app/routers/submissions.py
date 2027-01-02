@@ -55,6 +55,8 @@ def _map_judge0_status(result: dict[str, Any]) -> str:
         return "Time Limit Exceeded"
     if status_id == 6 or "compilation error" in desc:
         return "Compilation Error"
+    if status_id == 13 or "memory limit exceeded" in desc or "out of memory" in desc:
+        return "Memory Limit Exceeded"
     if status_id in range(7, 13) or "runtime error" in desc:
         return "Runtime Error"
     return "Execution Error"
@@ -211,23 +213,24 @@ async def _evaluate_case(
         except Exception:
             pass
 
-    local_res = await _run_local_fallback(language, code, stdin_data)
-    if local_res is not None:
-        if local_res["timedOut"]:
-            local_status = "Time Limit Exceeded"
-        elif local_res["returncode"] != 0:
-            local_status = "Runtime Error"
-        else:
-            local_status = "Accepted"
-        return {
-            "engine": "local",
-            "status": local_status,
-            "stdout": local_res["stdout"],
-            "stderr": local_res["stderr"],
-            "compileOutput": "",
-            "runtimeMs": local_res["runtimeMs"],
-            "memoryMb": 14.8,
-        }
+    if settings.ALLOW_LOCAL_FALLBACK:
+        local_res = await _run_local_fallback(language, code, stdin_data)
+        if local_res is not None:
+            if local_res["timedOut"]:
+                local_status = "Time Limit Exceeded"
+            elif local_res["returncode"] != 0:
+                local_status = "Runtime Error"
+            else:
+                local_status = "Accepted"
+            return {
+                "engine": "local",
+                "status": local_status,
+                "stdout": local_res["stdout"],
+                "stderr": local_res["stderr"],
+                "compileOutput": "",
+                "runtimeMs": local_res["runtimeMs"],
+                "memoryMb": 14.8,
+            }
 
     return {
         "engine": "unavailable",
@@ -317,56 +320,133 @@ async def submit_or_run_code(
             "returncode": 0 if ok else 1,
         }
 
-    # Submit mode: evaluate all test cases via Judge0 (or local fallback) and persist in MongoDB
+    # Submit mode: evaluate ALL test cases via Judge0 (or optional local fallback) and persist in MongoDB
     passed_cases = 0
+    failed_cases = 0
     total_runtime = 0
-    max_memory = 14.8
+    max_memory = 0.0
     final_status = "Accepted"
     detail_message = "All test cases passed!"
     output_preview = ""
     any_unavailable = False
+    is_student = current_user.get("role") == "student"
+    test_results: list[dict[str, Any]] = []
 
     async with httpx.AsyncClient(timeout=timeout) as client:
         for idx, tc in enumerate(test_cases):
+            is_hidden = bool(tc.get("isHidden"))
             res = await _evaluate_case(
                 client, payload.language, payload.code, tc.get("input", "")
             )
             if res["engine"] == "unavailable":
                 any_unavailable = True
-                final_status = "Execution Error"
-                detail_message = res["stderr"]
-                output_preview = res["stderr"]
+                if final_status == "Accepted":
+                    final_status = "Execution Error"
+                    detail_message = res["stderr"]
+                    output_preview = res["stderr"]
+                failed_cases += 1
+                test_results.append(
+                    {
+                        "caseNumber": idx + 1,
+                        "isHidden": is_hidden,
+                        "status": "Execution Error",
+                        "runtimeMs": 0,
+                        "memoryMb": 0.0,
+                    }
+                )
                 break
 
             total_runtime += res["runtimeMs"]
             max_memory = max(max_memory, res["memoryMb"])
 
-            if res["status"] in ("Compilation Error", "Time Limit Exceeded", "Runtime Error", "Execution Error"):
-                final_status = res["status"]
-                detail_message = f"{res['status']} on test case #{idx + 1}."
-                output_preview = (
-                    res["compileOutput"] or res["stderr"] or detail_message
-                )
-                break
+            if res["status"] in (
+                "Compilation Error",
+                "Time Limit Exceeded",
+                "Memory Limit Exceeded",
+                "Runtime Error",
+                "Execution Error",
+            ):
+                failed_cases += 1
+                if final_status == "Accepted":
+                    final_status = res["status"]
+                    detail_message = f"{res['status']} on test case #{idx + 1}."
+                    if is_hidden and is_student:
+                        output_preview = f"{res['status']} on hidden test case #{idx + 1}."
+                    else:
+                        output_preview = (
+                            res["compileOutput"] or res["stderr"] or detail_message
+                        )
+                case_entry: dict[str, Any] = {
+                    "caseNumber": idx + 1,
+                    "isHidden": is_hidden,
+                    "status": res["status"],
+                    "runtimeMs": res["runtimeMs"],
+                    "memoryMb": res["memoryMb"],
+                }
+                if not (is_hidden and is_student):
+                    case_entry["input"] = tc.get("input", "")
+                    case_entry["error"] = (
+                        res["compileOutput"] or res["stderr"] or res["status"]
+                    )
+                test_results.append(case_entry)
+                if res["status"] == "Compilation Error":
+                    failed_cases += max(0, len(test_cases) - (idx + 1))
+                    break
+                continue
 
             actual = _normalize_output(res["stdout"])
             expected = _normalize_output(tc.get("expectedOutput", ""))
             if actual == expected:
                 passed_cases += 1
+                case_entry = {
+                    "caseNumber": idx + 1,
+                    "isHidden": is_hidden,
+                    "status": "Accepted",
+                    "runtimeMs": res["runtimeMs"],
+                    "memoryMb": res["memoryMb"],
+                }
+                if not (is_hidden and is_student):
+                    case_entry["input"] = tc.get("input", "")
+                    case_entry["expectedOutput"] = tc.get("expectedOutput", "")
+                    case_entry["actualOutput"] = res["stdout"]
+                test_results.append(case_entry)
             else:
-                final_status = "Wrong Answer"
-                detail_message = f"Output mismatch on test case #{idx + 1}."
-                output_preview = (
-                    f"Test Case #{idx + 1}\n"
-                    f"Expected:\n{expected}\n\n"
-                    f"Your Output:\n{actual or '(empty)'}"
-                )
-                break
+                failed_cases += 1
+                if final_status == "Accepted":
+                    final_status = "Wrong Answer"
+                    if is_hidden and is_student:
+                        detail_message = f"Wrong Answer on hidden test case #{idx + 1}."
+                        output_preview = (
+                            f"Hidden Test Case #{idx + 1} did not match the expected output. "
+                            "Hidden inputs and expected outputs are kept confidential."
+                        )
+                    else:
+                        detail_message = f"Output mismatch on test case #{idx + 1}."
+                        output_preview = (
+                            f"Test Case #{idx + 1}\n"
+                            f"Input:\n{tc.get('input', '') or '(empty)'}\n\n"
+                            f"Expected:\n{expected}\n\n"
+                            f"Your Output:\n{actual or '(empty)'}"
+                        )
+                case_entry = {
+                    "caseNumber": idx + 1,
+                    "isHidden": is_hidden,
+                    "status": "Wrong Answer",
+                    "runtimeMs": res["runtimeMs"],
+                    "memoryMb": res["memoryMb"],
+                }
+                if not (is_hidden and is_student):
+                    case_entry["input"] = tc.get("input", "")
+                    case_entry["expectedOutput"] = tc.get("expectedOutput", "")
+                    case_entry["actualOutput"] = res["stdout"]
+                test_results.append(case_entry)
 
     if final_status == "Accepted":
         output_preview = f"Passed {passed_cases}/{total_cases} test cases."
 
-    avg_runtime = max(1, int(total_runtime / max(1, min(total_cases, passed_cases + 1))))
+    evaluated_count = max(1, len(test_results))
+    avg_runtime = max(1, int(total_runtime / evaluated_count)) if total_runtime > 0 else 0
+    max_memory = round(max_memory, 1) if max_memory > 0 else 14.8
 
     submission_doc = {
         "id": f"sub-{int(time.time() * 1000)}",
@@ -380,6 +460,7 @@ async def submit_or_run_code(
         "runtimeMs": avg_runtime,
         "memoryMb": max_memory,
         "passedTestCases": passed_cases,
+        "failedTestCases": failed_cases,
         "totalTestCases": total_cases,
         "submittedAt": now_iso(),
         "code": payload.code,
@@ -420,4 +501,6 @@ async def submit_or_run_code(
         "totalScore": current_score,
         "detailMessage": detail_message,
         "outputPreview": output_preview,
+        "failedTestCases": failed_cases,
+        "testResults": test_results,
     }
