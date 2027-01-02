@@ -1,7 +1,10 @@
 import React from 'react';
 import {
+  BarChart3,
   BookOpenCheck,
+  CalendarClock,
   FileCheck2,
+  GraduationCap,
   LayoutDashboard,
   PlusSquare,
   Settings,
@@ -44,6 +47,21 @@ const FACULTY_NAV: NavItem[] = [
     label: 'Submissions',
     to: '/faculty/submissions',
     icon: <FileCheck2 className="w-4 h-4" />,
+  },
+  {
+    label: 'Students',
+    to: '/faculty/students',
+    icon: <GraduationCap className="w-4 h-4" />,
+  },
+  {
+    label: 'Analytics',
+    to: '/faculty/analytics',
+    icon: <BarChart3 className="w-4 h-4" />,
+  },
+  {
+    label: 'Assignments',
+    to: '/faculty/assignments',
+    icon: <CalendarClock className="w-4 h-4" />,
   },
   {
     label: 'Settings',

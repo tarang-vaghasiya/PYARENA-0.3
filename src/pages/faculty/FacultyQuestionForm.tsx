@@ -37,6 +37,7 @@ export const FacultyQuestionForm: React.FC = () => {
     existing?.starterCode ?? buildDefaultStarterCode('New Problem')
   );
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (existing) {
@@ -71,12 +72,15 @@ export const FacultyQuestionForm: React.FC = () => {
     setTestCases((prev) => prev.filter((tc) => tc.id !== tcId));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim()) {
       setError('Please enter both a problem title and description.');
       return;
     }
+
+    setError('');
+    setSaving(true);
 
     const cleanConstraints = constraintsText
       .split('\n')
@@ -105,13 +109,18 @@ export const FacultyQuestionForm: React.FC = () => {
       createdBy: existing?.createdBy ?? activeFaculty.name,
     };
 
-    if (isEditing && existing) {
-      updateQuestion(existing.id, payload);
-    } else {
-      addQuestion(payload);
+    try {
+      if (isEditing && existing) {
+        await updateQuestion(existing.id, payload);
+      } else {
+        await addQuestion(payload);
+      }
+      navigate('/faculty/questions');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save coding question.');
+    } finally {
+      setSaving(false);
     }
-
-    navigate('/faculty/questions');
   };
 
   return (
@@ -337,8 +346,8 @@ export const FacultyQuestionForm: React.FC = () => {
           <SecondaryButton onClick={() => navigate('/faculty/questions')}>
             Cancel
           </SecondaryButton>
-          <PrimaryButton type="submit" icon={<Save className="w-4 h-4" />}>
-            {isEditing ? 'Update Question' : 'Publish Question'}
+          <PrimaryButton type="submit" disabled={saving} icon={<Save className="w-4 h-4" />}>
+            {saving ? 'Saving...' : isEditing ? 'Update Question' : 'Publish Question'}
           </PrimaryButton>
         </div>
       </form>

@@ -21,6 +21,8 @@ export const FacultyQuestions: React.FC = () => {
   const [difficultyFilter, setDifficultyFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [deleteTarget, setDeleteTarget] = useState<CodingQuestion | null>(null);
+  const [actionError, setActionError] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -84,7 +86,16 @@ export const FacultyQuestions: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => toggleQuestionStatus(q.id)}
+            onClick={async () => {
+              setActionError('');
+              try {
+                await toggleQuestionStatus(q.id);
+              } catch (err) {
+                setActionError(
+                  err instanceof Error ? err.message : 'Unable to update question status.'
+                );
+              }
+            }}
             className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-white px-2.5 py-1 text-xs font-bold hover:bg-[#8EE3C3] cursor-pointer"
           >
             {q.status === 'Published' ? (
@@ -116,7 +127,7 @@ export const FacultyQuestions: React.FC = () => {
   return (
     <FacultyLayout
       title="Questions Management"
-      subtitle="Create, edit, publish, archive, or remove coding questions in React state"
+      subtitle="Create, edit, publish, archive, or remove coding questions saved in MongoDB"
       topbarActions={
         <PrimaryButton
           size="sm"
@@ -127,6 +138,12 @@ export const FacultyQuestions: React.FC = () => {
         </PrimaryButton>
       }
     >
+      {actionError && (
+        <div className="mb-4 rounded-xl border-2 border-black bg-[#FFD13B] p-3.5 text-sm font-bold">
+          {actionError}
+        </div>
+      )}
+
       <div className="mb-5 flex flex-col gap-3 rounded-2xl border-2 border-black bg-white p-4 neo-shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <SearchBar
           value={search}
@@ -179,12 +196,25 @@ export const FacultyQuestions: React.FC = () => {
         <div className="mt-5 flex justify-end gap-3">
           <SecondaryButton onClick={() => setDeleteTarget(null)}>Cancel</SecondaryButton>
           <PrimaryButton
-            onClick={() => {
-              if (deleteTarget) deleteQuestion(deleteTarget.id);
-              setDeleteTarget(null);
+            disabled={deleting}
+            onClick={async () => {
+              if (!deleteTarget) return;
+              setDeleting(true);
+              setActionError('');
+              try {
+                await deleteQuestion(deleteTarget.id);
+                setDeleteTarget(null);
+              } catch (err) {
+                setActionError(
+                  err instanceof Error ? err.message : 'Unable to delete question.'
+                );
+                setDeleteTarget(null);
+              } finally {
+                setDeleting(false);
+              }
             }}
           >
-            Confirm Delete
+            {deleting ? 'Deleting...' : 'Confirm Delete'}
           </PrimaryButton>
         </div>
       </Modal>

@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Archive,
+  BarChart3,
   BookOpenCheck,
+  CalendarClock,
   CheckCircle2,
   FileCheck2,
+  GraduationCap,
   Plus,
   TrendingUp,
   UsersRound,
@@ -16,11 +19,28 @@ import { ProgressCard } from '../../components/dashboard/ProgressCard';
 import { StatCard } from '../../components/dashboard/StatCard';
 import { useApp } from '../../context/AppContext';
 import { FacultyLayout } from '../../layouts/FacultyLayout';
+import { facultyApi, type FacultyOverview } from '../../services/facultyApi';
 import { formatRelativeTime } from '../../utils/helpers';
 
 export const FacultyDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { questions, submissions, activeFaculty, studentGroups } = useApp();
+  const { questions, submissions, activeFaculty, studentGroups, students } = useApp();
+  const [overview, setOverview] = useState<FacultyOverview | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    facultyApi
+      .getOverview()
+      .then((res) => {
+        if (active) setOverview(res);
+      })
+      .catch(() => {
+        // Fallback to existing AppContext state if endpoint is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const published = questions.filter((q) => q.status === 'Published');
   const archived = questions.filter((q) => q.status === 'Archived');
@@ -88,6 +108,55 @@ export const FacultyDashboard: React.FC = () => {
       </div>
 
       {/* Performance Statistics & Recent Submissions */}
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => navigate('/faculty/students')}
+          className="rounded-2xl border-2 border-black bg-[#8EE3C3] p-4 text-left neo-shadow-sm hover:-translate-y-0.5 transition-transform cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold uppercase tracking-wider">Students</span>
+            <GraduationCap className="w-4 h-4 text-black" />
+          </div>
+          <p className="font-display text-2xl font-bold mt-1">
+            {overview?.studentCount ?? students.length}
+          </p>
+          <p className="text-xs font-medium text-black/75">View cohort directory & CSV export</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('/faculty/analytics')}
+          className="rounded-2xl border-2 border-black bg-[#C8B6F0] p-4 text-left neo-shadow-sm hover:-translate-y-0.5 transition-transform cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold uppercase tracking-wider">Analytics</span>
+            <BarChart3 className="w-4 h-4 text-black" />
+          </div>
+          <p className="font-display text-2xl font-bold mt-1">
+            {overview?.reviewedSubmissions ?? 0} reviewed
+          </p>
+          <p className="text-xs font-medium text-black/75">Language, topic & difficulty insights</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('/faculty/assignments')}
+          className="rounded-2xl border-2 border-black bg-[#FFD13B] p-4 text-left neo-shadow-sm hover:-translate-y-0.5 transition-transform cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold uppercase tracking-wider">Assignments</span>
+            <CalendarClock className="w-4 h-4 text-black" />
+          </div>
+          <p className="font-display text-2xl font-bold mt-1">
+            {overview?.assignmentCount ?? 0} active
+          </p>
+          <p className="text-xs font-medium text-black/75">
+            {overview?.announcementCount ?? 0} cohort announcements posted
+          </p>
+        </button>
+      </div>
+
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-4">
           <div className="rounded-2xl border-2 border-black bg-white p-5 neo-shadow">

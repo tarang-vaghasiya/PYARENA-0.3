@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GraduationCap, Save } from 'lucide-react';
 import { FormInput } from '../../components/common/FormInput';
 import { PrimaryButton } from '../../components/common/PrimaryButton';
@@ -11,18 +11,35 @@ export const FacultySettings: React.FC = () => {
   const [department, setDepartment] = useState(activeFaculty.department);
   const [specialization, setSpecialization] = useState(activeFaculty.specialization);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    setName(activeFaculty.name);
+    setDepartment(activeFaculty.department);
+    setSpecialization(activeFaculty.specialization);
+  }, [activeFaculty.id, activeFaculty.name, activeFaculty.department, activeFaculty.specialization]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateFaculty(activeFaculty.id, { name, department, specialization });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaving(true);
+    setError('');
+    setSaved(false);
+    try {
+      await updateFaculty(activeFaculty.id, { name, department, specialization });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update faculty profile.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <FacultyLayout
       title="Faculty Settings"
-      subtitle="Update your demonstration faculty profile for this session"
+      subtitle="Update your faculty profile saved in MongoDB"
     >
       <div className="max-w-2xl rounded-2xl border-2 border-black bg-white p-6 neo-shadow">
         <div className="flex items-center gap-3 mb-5">
@@ -37,9 +54,15 @@ export const FacultySettings: React.FC = () => {
           </div>
         </div>
 
+        {error && (
+          <div className="mb-4 rounded-xl border-2 border-black bg-[#FFD13B] p-3 text-xs font-bold">
+            {error}
+          </div>
+        )}
+
         {saved && (
           <div className="mb-4 rounded-xl border-2 border-black bg-[#8EE3C3] p-3 text-xs font-bold">
-            Faculty profile updated in temporary React state.
+            Faculty profile saved successfully.
           </div>
         )}
 
@@ -63,8 +86,8 @@ export const FacultySettings: React.FC = () => {
             required
           />
           <div className="pt-2 flex justify-end">
-            <PrimaryButton type="submit" icon={<Save className="w-4 h-4" />}>
-              Save Profile
+            <PrimaryButton type="submit" disabled={saving} icon={<Save className="w-4 h-4" />}>
+              {saving ? 'Saving...' : 'Save Profile'}
             </PrimaryButton>
           </div>
         </form>

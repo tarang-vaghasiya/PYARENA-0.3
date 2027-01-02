@@ -10,11 +10,14 @@ import { AdminQuestions } from '../pages/admin/AdminQuestions';
 import { AdminSettings } from '../pages/admin/AdminSettings';
 import { AdminStudents } from '../pages/admin/AdminStudents';
 import { AdminSubmissions } from '../pages/admin/AdminSubmissions';
+import { FacultyAnalytics } from '../pages/faculty/FacultyAnalytics';
+import { FacultyAssignments } from '../pages/faculty/FacultyAssignments';
 import { FacultyDashboard } from '../pages/faculty/FacultyDashboard';
 import { FacultyGroups } from '../pages/faculty/FacultyGroups';
 import { FacultyQuestionForm } from '../pages/faculty/FacultyQuestionForm';
 import { FacultyQuestions } from '../pages/faculty/FacultyQuestions';
 import { FacultySettings } from '../pages/faculty/FacultySettings';
+import { FacultyStudents } from '../pages/faculty/FacultyStudents';
 import { FacultySubmissions } from '../pages/faculty/FacultySubmissions';
 import { StudentDashboard } from '../pages/student/StudentDashboard';
 import { StudentProblemWorkspace } from '../pages/student/StudentProblemWorkspace';
@@ -158,6 +161,30 @@ export const AppRoutes: React.FC = () => {
         element={
           <ProtectedRoute allowedRoles={['faculty']}>
             <FacultySubmissions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/students"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyStudents />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/analytics"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyAnalytics />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/faculty/assignments"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyAssignments />
           </ProtectedRoute>
         }
       />
