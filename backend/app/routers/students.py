@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from ..database import get_db, record_activity
 from ..schemas import StudentCreate, StudentUpdate
 from ..security import get_current_user, hash_password, require_roles
-from ..utils import today_date
+from ..utils import now_iso, today_date
 
 router = APIRouter(prefix="/students", tags=["Students"])
 
@@ -21,6 +21,9 @@ def serialize_student(doc: dict[str, Any], include_email: bool = True) -> dict[s
         "totalScore": doc.get("totalScore", 0),
         "streakDays": doc.get("streakDays", 0),
         "status": doc.get("status", "Active"),
+        "aiStrikeCount": doc.get("aiStrikeCount", 0),
+        "blockedReason": doc.get("blockedReason", ""),
+        "blockedAt": doc.get("blockedAt"),
         "joinedAt": doc.get("joinedAt", today_date()),
         "role": "Student",
     }
@@ -146,6 +149,13 @@ async def update_student(
         if key in data:
             updates[key] = data[key]
 
+    if data.get("status") == "Active" and existing.get("status") != "Active":
+        updates["aiStrikeCount"] = 0
+        updates["blockedReason"] = ""
+        updates["blockedAt"] = None
+        updates["unblockedAt"] = now_iso()
+        updates["unblockedBy"] = current_user["name"]
+
     if updates:
         await db.users.update_one({"id": student_id}, {"$set": updates})
 
@@ -182,3 +192,72 @@ async def delete_student(
         "student",
     )
     return {"deleted": True, "id": student_id}
+
+
+@router.post("/{student_id}/unblock")
+async def unblock_student(
+    student_id: str,
+    current_user: dict[str, Any] = Depends(require_roles("admin", "faculty")),
+):
+    db = get_db()
+    target = await db.users.find_one({"id": student_id, "role": "student"})
+    if not target:
+        raise HTTPException(status_code=404, detail="Student not found.")
+
+    await db.users.update_one(
+        {"id": student_id},
+        {
+            "$set": {
+                "status": "Active",
+                "aiStrikeCount": 0,
+                "blockedReason": "",
+                "blockedAt": None,
+                "unblockedAt": now_iso(),
+                "unblockedBy": current_user["name"],
+            },
+            "$inc": {"unblockCount": 1},
+        },
+    )
+    updated = await db.users.find_one({"id": student_id}, {"_id": 0, "passwordHash": 0})
+    await record_activity(
+        current_user["name"],
+        current_user["role"],
+        "Unblocked student account",
+        f"{updated['name']} ({updated['grNumber']})",
+        "student",
+    )
+    return serialize_student(updated, include_email=True)
+
+
+@router.post("/{student_id}/block")
+async def block_student(
+    student_id: str,
+    reason: str = "Blocked by faculty/admin after AI policy review.",
+    current_user: dict[str, Any] = Depends(require_roles("admin", "faculty")),
+):
+    db = get_db()
+    target = await db.users.find_one({"id": student_id, "role": "student"})
+    if not target:
+        raise HTTPException(status_code=404, detail="Student not found.")
+
+    cleaned_reason = (reason or "").strip() or "Blocked by faculty/admin after AI policy review."
+    await db.users.update_one(
+        {"id": student_id},
+        {
+            "$set": {
+                "status": "Blocked",
+                "blockedReason": cleaned_reason,
+                "blockedAt": now_iso(),
+                "blockedBy": current_user["name"],
+            }
+        },
+    )
+    updated = await db.users.find_one({"id": student_id}, {"_id": 0, "passwordHash": 0})
+    await record_activity(
+        current_user["name"],
+        current_user["role"],
+        "Blocked student account",
+        f"{updated['name']} ({updated['grNumber']})",
+        "student",
+    )
+    return serialize_student(updated, include_email=True)

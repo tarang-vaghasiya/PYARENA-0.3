@@ -76,7 +76,14 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User account not found.",
         )
-    if user.get("status", "Active") != "Active":
+    account_status = user.get("status", "Active")
+    if account_status == "Blocked":
+        reason = user.get("blockedReason") or "Account blocked after 3 or more AI-flagged submissions."
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"{reason} Please contact Faculty or Admin to unblock your account.",
+        )
+    if account_status != "Active":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your account is inactive. Please contact Admin.",

@@ -10,6 +10,12 @@ from pathlib import Path
 from typing import Any
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
+from pymongo import ReturnDocument
+from ..ai_detector import (
+    AI_STRIKE_SCORE_MIN,
+    AI_STRIKE_THRESHOLD,
+    analyze_code_for_ai_signals,
+)
 from ..config import settings
 from ..database import get_db, record_activity
 from ..leetcode_harness import prepare_python_code
@@ -632,6 +638,9 @@ async def submit_or_run_code(
     avg_runtime = max(1, int(total_runtime / evaluated_count)) if total_runtime > 0 else 0
     max_memory = round(max_memory, 1) if max_memory > 0 else 14.8
 
+    ai_res = analyze_code_for_ai_signals(payload.code, payload.language)
+    is_ai_strike = bool(is_student and ai_res["score"] >= AI_STRIKE_SCORE_MIN)
+
     submission_doc = {
         "id": f"sub-{int(time.time() * 1000)}",
         "studentId": current_user["id"],
@@ -651,8 +660,76 @@ async def submit_or_run_code(
         "isDemoSimulated": any_unavailable,
         "examId": exam_session["examId"] if exam_session else payload.examId,
         "examSessionId": exam_session["id"] if exam_session else None,
+        "aiCheck": {
+            "score": ai_res["score"],
+            "level": ai_res["level"],
+            "signals": ai_res["signals"],
+            "countedAsStrike": is_ai_strike,
+        },
     }
     await db.submissions.insert_one({**submission_doc})
+
+    ai_strike_count = int(current_user.get("aiStrikeCount", 0))
+    account_blocked = False
+    blocked_reason: str | None = None
+    ai_warning: str | None = None
+
+    if is_ai_strike:
+        updated_stu = await db.users.find_one_and_update(
+            {"id": current_user["id"]},
+            {
+                "$inc": {"aiStrikeCount": 1},
+                "$set": {
+                    "lastAiStrikeAt": now_iso(),
+                    "lastAiSignalScore": ai_res["score"],
+                    "lastAiSignals": ai_res["signals"],
+                },
+            },
+            return_document=ReturnDocument.AFTER,
+            projection={"_id": 0, "aiStrikeCount": 1},
+        )
+        ai_strike_count = int((updated_stu or {}).get("aiStrikeCount", ai_strike_count + 1))
+        if ai_strike_count >= AI_STRIKE_THRESHOLD:
+            account_blocked = True
+            blocked_reason = (
+                f"Automatically blocked after {ai_strike_count} AI-flagged submissions."
+            )
+            await db.users.update_one(
+                {"id": current_user["id"]},
+                {
+                    "$set": {
+                        "status": "Blocked",
+                        "blockedReason": blocked_reason,
+                        "blockedAt": now_iso(),
+                    }
+                },
+            )
+            ai_warning = (
+                f"Account Blocked ({ai_strike_count}/{AI_STRIKE_THRESHOLD} AI strikes): "
+                "Your account has been automatically blocked due to repeated AI-generated submissions. "
+                "Contact Faculty or Admin to unblock."
+            )
+            await record_activity(
+                current_user["name"],
+                "student",
+                f"Auto-blocked after {ai_strike_count}/{AI_STRIKE_THRESHOLD} AI strikes on",
+                question["title"],
+                "student",
+            )
+        else:
+            remaining = AI_STRIKE_THRESHOLD - ai_strike_count
+            ai_warning = (
+                f"AI Usage Warning ({ai_strike_count}/{AI_STRIKE_THRESHOLD}): "
+                f"AI-style code detected on this submission. {remaining} more flagged submission(s) "
+                "will automatically block your account."
+            )
+            await record_activity(
+                current_user["name"],
+                "student",
+                f"AI strike {ai_strike_count}/{AI_STRIKE_THRESHOLD} recorded on",
+                question["title"],
+                "submission",
+            )
 
     if exam_session is not None:
         # Re-check session is still active right before updating exam session progress
@@ -705,4 +782,9 @@ async def submit_or_run_code(
         "outputPreview": output_preview,
         "failedTestCases": failed_cases,
         "testResults": test_results,
+        "aiStrikeCount": ai_strike_count,
+        "aiStrikeLimit": AI_STRIKE_THRESHOLD,
+        "accountBlocked": account_blocked,
+        "blockedReason": blocked_reason,
+        "aiWarning": ai_warning,
     }

@@ -69,7 +69,10 @@ export interface FacultyStudentSummary {
   solvedCount: number;
   totalScore: number;
   streakDays: number;
-  status: 'Active' | 'Inactive';
+  status: 'Active' | 'Inactive' | 'Blocked';
+  aiStrikeCount?: number;
+  blockedReason?: string;
+  blockedAt?: string | null;
   joinedAt: string;
   groups: { id: string; name: string; code: string }[];
   totalSubmissions: number;
@@ -166,7 +169,10 @@ export interface StudentProgressRow {
   email: string;
   department: string;
   semester: number;
-  status: 'Active' | 'Inactive';
+  status: 'Active' | 'Inactive' | 'Blocked';
+  aiStrikeCount?: number;
+  blockedReason?: string;
+  blockedAt?: string | null;
   solvedCount: number;
   totalPublished: number;
   progressPct: number;

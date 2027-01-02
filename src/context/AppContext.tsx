@@ -62,6 +62,8 @@ interface AppContextValue {
   addStudent: (student: StudentPayload) => Promise<Student>;
   updateStudent: (id: string, updates: Partial<StudentPayload>) => Promise<Student>;
   deleteStudent: (id: string) => Promise<void>;
+  unblockStudent: (id: string) => Promise<Student>;
+  blockStudent: (id: string, reason?: string) => Promise<Student>;
 
   studentGroups: StudentGroup[];
   addStudentGroup: (group: Omit<StudentGroup, 'id' | 'createdAt'>) => Promise<StudentGroup>;
@@ -379,6 +381,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  const unblockStudent = async (id: string): Promise<Student> => {
+    const updated = await api.unblockStudent(id);
+    setStudents((prev) => prev.map((s) => (s.id === id ? updated : s)));
+    return updated;
+  };
+
+  const blockStudent = async (id: string, reason?: string): Promise<Student> => {
+    const updated = await api.blockStudent(id, reason);
+    setStudents((prev) => prev.map((s) => (s.id === id ? updated : s)));
+    return updated;
+  };
+
   const addStudentGroup = async (
     groupData: Omit<StudentGroup, 'id' | 'createdAt'>
   ): Promise<StudentGroup> => {
@@ -527,11 +541,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       examSessionId,
     });
     setSubmissions((prev) => [res.submission, ...prev]);
+    if (res.accountBlocked) {
+      setAuthUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: 'Blocked',
+              aiStrikeCount: res.aiStrikeCount ?? 3,
+              blockedReason:
+                res.blockedReason ??
+                'Automatically blocked after 3 or more AI-flagged submissions.',
+            }
+          : prev
+      );
+    } else if (typeof res.aiStrikeCount === 'number') {
+      setAuthUser((prev) =>
+        prev ? { ...prev, aiStrikeCount: res.aiStrikeCount } : prev
+      );
+    }
     if (res.newlySolved) {
       setSolvedIds((prev) =>
         prev.includes(question.id) ? prev : [...prev, question.id]
       );
-      await loadBootstrap();
+      if (!res.accountBlocked) {
+        await loadBootstrap();
+      }
     }
     return res;
   };
@@ -604,6 +638,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addStudent,
     updateStudent,
     deleteStudent,
+    unblockStudent,
+    blockStudent,
     studentGroups,
     addStudentGroup,
     updateStudentGroup,

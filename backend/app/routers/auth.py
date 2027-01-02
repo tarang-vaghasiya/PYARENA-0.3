@@ -35,6 +35,9 @@ def serialize_auth_user(doc: dict[str, Any]) -> dict[str, Any]:
         "unlockedHints": doc.get("unlockedHints", []),
         "questionsCreated": doc.get("questionsCreated", 0),
         "status": doc.get("status", "Active"),
+        "aiStrikeCount": doc.get("aiStrikeCount", 0),
+        "blockedReason": doc.get("blockedReason", ""),
+        "blockedAt": doc.get("blockedAt"),
         "joinedAt": doc.get("joinedAt", today_date()),
     }
 
@@ -122,7 +125,17 @@ async def login_user(payload: LoginRequest):
             detail="Invalid email or password.",
         )
 
-    if user_doc.get("status", "Active") != "Active":
+    account_status = user_doc.get("status", "Active")
+    if account_status == "Blocked":
+        reason = (
+            user_doc.get("blockedReason")
+            or "Your account has been blocked after 3 or more AI-flagged submissions."
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"{reason} Please contact Faculty or Admin to unblock your account.",
+        )
+    if account_status != "Active":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your account is marked Inactive. Please contact an Admin.",

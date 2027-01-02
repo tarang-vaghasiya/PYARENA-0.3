@@ -7,7 +7,10 @@ import {
   Eye,
   Info,
   RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
   Target,
+  Unlock,
   Users,
 } from 'lucide-react';
 import { FilterDropdown } from '../common/FilterDropdown';
@@ -32,16 +35,19 @@ const AI_BADGE_STYLES: Record<AiSignalLevel, string> = {
 };
 
 export const AllStudentsProgressView: React.FC = () => {
-  const { studentGroups } = useApp();
+  const { studentGroups, unblockStudent } = useApp();
   const [rows, setRows] = useState<StudentProgressRow[]>([]);
   const [disclaimer, setDisclaimer] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionMsg, setActionMsg] = useState('');
+  const [unblockingId, setUnblockingId] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('All');
   const [groupFilter, setGroupFilter] = useState('All');
   const [aiFilter, setAiFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [selected, setSelected] = useState<StudentProgressRow | null>(null);
 
   const loadProgress = async () => {
@@ -90,9 +96,43 @@ export const AllStudentsProgressView: React.FC = () => {
       const matchGroup =
         groupFilter === 'All' || r.groups.some((g) => g.id === groupFilter);
       const matchAi = aiFilter === 'All' || r.aiCheck.level === aiFilter;
-      return matchSearch && matchDept && matchGroup && matchAi;
+      const matchStatus = statusFilter === 'All' || r.status === statusFilter;
+      return matchSearch && matchDept && matchGroup && matchAi && matchStatus;
     });
-  }, [rows, search, departmentFilter, groupFilter, aiFilter]);
+  }, [rows, search, departmentFilter, groupFilter, aiFilter, statusFilter]);
+
+  const blockedCount = useMemo(
+    () => rows.filter((r) => r.status === 'Blocked').length,
+    [rows]
+  );
+
+  const handleUnblock = async (stu: StudentProgressRow) => {
+    setUnblockingId(stu.id);
+    setError('');
+    setActionMsg('');
+    try {
+      await unblockStudent(stu.id);
+      setRows((prev) =>
+        prev.map((item) =>
+          item.id === stu.id
+            ? { ...item, status: 'Active', aiStrikeCount: 0, blockedReason: '' }
+            : item
+        )
+      );
+      if (selected?.id === stu.id) {
+        setSelected((prev) =>
+          prev
+            ? { ...prev, status: 'Active', aiStrikeCount: 0, blockedReason: '' }
+            : prev
+        );
+      }
+      setActionMsg(`Unblocked ${stu.name} (${stu.grNumber}) and reset AI strikes to 0.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to unblock student.');
+    } finally {
+      setUnblockingId(null);
+    }
+  };
 
   const avgProgress = useMemo(() => {
     if (filtered.length === 0) return 0;
@@ -224,6 +264,29 @@ export const AllStudentsProgressView: React.FC = () => {
         </p>
       </div>
 
+      {blockedCount > 0 && statusFilter !== 'Blocked' && (
+        <div className="rounded-2xl border-2 border-black bg-[#FF7A70]/35 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+          <span className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            {blockedCount} student account(s) automatically blocked after 3+ AI-flagged submissions.
+          </span>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('Blocked')}
+            className="rounded-lg border-2 border-black bg-white px-3 py-1 text-xs font-extrabold hover:bg-[#FFD13B] cursor-pointer"
+          >
+            Filter Blocked Students
+          </button>
+        </div>
+      )}
+
+      {actionMsg && (
+        <div className="rounded-xl border-2 border-black bg-[#8EE3C3] p-3 text-xs font-bold flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          {actionMsg}
+        </div>
+      )}
+
       {error && (
         <div className="rounded-xl border-2 border-black bg-[#FFD13B] p-3.5 text-sm font-bold">
           {error}
@@ -261,6 +324,17 @@ export const AllStudentsProgressView: React.FC = () => {
               { label: 'Medium Signal', value: 'Medium' },
               { label: 'Low Signal', value: 'Low' },
               { label: 'No Data', value: 'No Data' },
+            ]}
+          />
+          <FilterDropdown
+            label="Status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { label: 'All', value: 'All' },
+              { label: 'Active', value: 'Active' },
+              { label: 'Blocked', value: 'Blocked' },
+              { label: 'Inactive', value: 'Inactive' },
             ]}
           />
         </div>
@@ -317,8 +391,19 @@ export const AllStudentsProgressView: React.FC = () => {
                     </p>
                   </div>
 
-                  {/* AI Signal Badge + Inspect */}
+                  {/* AI Signal Badge + Unblock + Inspect */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {(stu.status === 'Blocked' || stu.status === 'Inactive') && (
+                      <button
+                        type="button"
+                        disabled={unblockingId === stu.id}
+                        onClick={() => void handleUnblock(stu)}
+                        className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#8EE3C3] px-3 py-1 text-xs font-extrabold hover:bg-[#FFD13B] disabled:opacity-50 cursor-pointer"
+                      >
+                        <Unlock className="w-3.5 h-3.5" />
+                        {unblockingId === stu.id ? 'Unblocking...' : 'Unblock Student'}
+                      </button>
+                    )}
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black px-3 py-1 text-xs font-extrabold ${AI_BADGE_STYLES[stu.aiCheck.level]}`}
                     >
@@ -464,9 +549,32 @@ export const AllStudentsProgressView: React.FC = () => {
               )}
               <p className="text-[11px] text-black/60 pt-1">
                 Flagged submissions: <strong>{selected.aiCheck.flaggedSubmissions}</strong> of{' '}
-                {selected.totalSubmissions}
+                {selected.totalSubmissions} • AI Strikes: <strong>{selected.aiStrikeCount ?? 0}/3</strong>
               </p>
             </div>
+
+            {(selected.status === 'Blocked' || selected.status === 'Inactive') && (
+              <div className="rounded-xl border-2 border-black bg-[#FF7A70]/35 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-extrabold text-black">
+                    Account Status: {selected.status}
+                  </p>
+                  <p className="text-xs font-medium text-black/80">
+                    {selected.blockedReason ||
+                      'Blocked after 3 or more AI-flagged submissions.'}
+                  </p>
+                </div>
+                <SecondaryButton
+                  size="sm"
+                  variant="mint"
+                  disabled={unblockingId === selected.id}
+                  onClick={() => void handleUnblock(selected)}
+                  icon={<Unlock className="w-3.5 h-3.5" />}
+                >
+                  {unblockingId === selected.id ? 'Unblocking...' : 'Unblock Student'}
+                </SecondaryButton>
+              </div>
+            )}
 
             {selected.aiCheck.flaggedSamples.length > 0 && (
               <div className="space-y-2">

@@ -6,7 +6,7 @@ RoleType = Literal["admin", "faculty", "student"]
 DifficultyType = Literal["Easy", "Medium", "Hard"]
 QuestionStatusType = Literal["Published", "Archived"]
 LanguageType = Literal["Python", "JavaScript", "C", "C++"]
-RecordStatusType = Literal["Active", "Inactive"]
+RecordStatusType = Literal["Active", "Inactive", "Blocked"]
 ExamStatusType = Literal["Draft", "Published", "Closed"]
 ViolationType = Literal[
     "TAB_SWITCH",

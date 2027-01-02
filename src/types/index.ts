@@ -27,7 +27,7 @@ export interface TestCaseResult {
   error?: string;
 }
 
-export type RecordStatus = 'Active' | 'Inactive';
+export type RecordStatus = 'Active' | 'Inactive' | 'Blocked';
 
 export interface Student {
   id: string;
@@ -40,6 +40,9 @@ export interface Student {
   totalScore: number;
   streakDays: number;
   status: RecordStatus;
+  aiStrikeCount?: number;
+  blockedReason?: string;
+  blockedAt?: string | null;
   joinedAt: string;
   role: 'Student';
 }
@@ -85,6 +88,9 @@ export interface AuthUser {
   unlockedHints?: string[];
   questionsCreated: number;
   status: RecordStatus;
+  aiStrikeCount?: number;
+  blockedReason?: string;
+  blockedAt?: string | null;
   joinedAt: string;
 }
 

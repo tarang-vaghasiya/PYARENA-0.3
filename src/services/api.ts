@@ -170,6 +170,11 @@ export interface SubmitCodeResponse {
   outputPreview: string;
   failedTestCases?: number;
   testResults?: TestCaseResult[];
+  aiStrikeCount?: number;
+  aiStrikeLimit?: number;
+  accountBlocked?: boolean;
+  blockedReason?: string | null;
+  aiWarning?: string | null;
 }
 
 export const api = {
@@ -218,6 +223,19 @@ export const api = {
     request<{ deleted: boolean; id: string }>(`/students/${id}`, {
       method: 'DELETE',
     }),
+
+  unblockStudent: (id: string) =>
+    request<Student>(`/students/${id}/unblock`, {
+      method: 'POST',
+    }),
+
+  blockStudent: (id: string, reason?: string) =>
+    request<Student>(
+      `/students/${id}/block${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`,
+      {
+        method: 'POST',
+      }
+    ),
 
   createFaculty: (
     payload: Partial<FacultyMember> & { email?: string; password?: string }

@@ -30,6 +30,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) =
     normalized === 'attention'
   ) {
     colorClass = 'bg-[#FFD13B] text-black';
+  } else if (normalized === 'blocked') {
+    colorClass = 'bg-[#FF7A70] text-black';
   } else if (
     normalized === 'wrong answer' ||
     normalized === 'runtime error' ||

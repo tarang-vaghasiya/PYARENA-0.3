@@ -354,6 +354,10 @@ export const StudentProblemWorkspace: React.FC = () => {
       });
       const recorded = res.submission;
 
+      if (res.aiWarning) {
+        setSelfWarning(res.aiWarning);
+      }
+
       setDemoResult({
         mode: 'submit',
         isLive: !recorded.isDemoSimulated,

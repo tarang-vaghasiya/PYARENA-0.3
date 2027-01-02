@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, ShieldAlert, ShieldCheck, Trash2, Unlock } from 'lucide-react';
 import { DataTable, type Column } from '../../components/common/DataTable';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { FormInput } from '../../components/common/FormInput';
@@ -39,7 +39,19 @@ const EMPTY_FORM: StudentFormState = {
 };
 
 export const AdminStudents: React.FC = () => {
-  const { students, addStudent, updateStudent, deleteStudent, refreshData } = useApp();
+  const {
+    students,
+    addStudent,
+    updateStudent,
+    deleteStudent,
+    unblockStudent,
+    blockStudent,
+    refreshData,
+  } = useApp();
+
+  const [unblockingId, setUnblockingId] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState('');
+  const [actionErr, setActionErr] = useState('');
 
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
@@ -57,6 +69,39 @@ export const AdminStudents: React.FC = () => {
     () => ['All', ...Array.from(new Set(students.map((s) => s.department)))],
     [students]
   );
+
+  const blockedCount = useMemo(
+    () => students.filter((s) => s.status === 'Blocked').length,
+    [students]
+  );
+
+  const handleUnblock = async (stu: Student) => {
+    setUnblockingId(stu.id);
+    setActionErr('');
+    setActionMsg('');
+    try {
+      await unblockStudent(stu.id);
+      setActionMsg(`Unblocked ${stu.name} (${stu.grNumber}) and reset AI strikes to 0.`);
+    } catch (err) {
+      setActionErr(err instanceof Error ? err.message : 'Unable to unblock student.');
+    } finally {
+      setUnblockingId(null);
+    }
+  };
+
+  const handleBlock = async (stu: Student) => {
+    setUnblockingId(stu.id);
+    setActionErr('');
+    setActionMsg('');
+    try {
+      await blockStudent(stu.id);
+      setActionMsg(`Blocked ${stu.name} (${stu.grNumber}).`);
+    } catch (err) {
+      setActionErr(err instanceof Error ? err.message : 'Unable to block student.');
+    } finally {
+      setUnblockingId(null);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -183,13 +228,45 @@ export const AdminStudents: React.FC = () => {
     {
       key: 'status',
       header: 'Status',
-      render: (s) => <StatusBadge status={s.status} />,
+      render: (s) => (
+        <div className="space-y-1">
+          <StatusBadge status={s.status} />
+          {(s.aiStrikeCount ?? 0) > 0 && (
+            <p className="font-mono text-[10px] font-bold text-black/70">
+              AI Strikes: {s.aiStrikeCount}/3
+            </p>
+          )}
+        </div>
+      ),
     },
     {
       key: 'actions',
       header: 'Actions',
       render: (s) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {s.status === 'Blocked' || s.status === 'Inactive' ? (
+            <button
+              type="button"
+              disabled={unblockingId === s.id}
+              onClick={() => void handleUnblock(s)}
+              className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#8EE3C3] px-2.5 py-1 text-xs font-extrabold text-black hover:bg-[#FFD13B] disabled:opacity-50 cursor-pointer"
+              title="Unblock student account"
+            >
+              <Unlock className="w-3.5 h-3.5" />
+              {unblockingId === s.id ? '...' : 'Unblock'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={unblockingId === s.id}
+              onClick={() => void handleBlock(s)}
+              className="rounded-lg border-2 border-black bg-white p-1.5 hover:bg-[#FF7A70] disabled:opacity-50 cursor-pointer"
+              title="Block student"
+              aria-label={`Block ${s.name}`}
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => openEditModal(s)}
@@ -254,11 +331,40 @@ export const AdminStudents: React.FC = () => {
             options={[
               { label: 'All', value: 'All' },
               { label: 'Active', value: 'Active' },
+              { label: 'Blocked', value: 'Blocked' },
               { label: 'Inactive', value: 'Inactive' },
             ]}
           />
         </div>
       </div>
+
+      {blockedCount > 0 && statusFilter !== 'Blocked' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-black bg-[#FF7A70]/35 px-4 py-3 text-xs font-bold">
+          <span className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            {blockedCount} student account(s) currently Blocked (3+ AI-flagged submissions).
+          </span>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('Blocked')}
+            className="rounded-lg border-2 border-black bg-white px-3 py-1 text-xs font-extrabold hover:bg-[#FFD13B] cursor-pointer"
+          >
+            View Blocked Students
+          </button>
+        </div>
+      )}
+
+      {actionMsg && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border-2 border-black bg-[#8EE3C3] px-4 py-2.5 text-xs font-bold">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          {actionMsg}
+        </div>
+      )}
+      {actionErr && (
+        <div className="mb-4 rounded-xl border-2 border-black bg-[#FFD13B] px-4 py-2.5 text-xs font-bold">
+          {actionErr}
+        </div>
+      )}
 
       <DataTable
         columns={columns}
@@ -376,6 +482,7 @@ export const AdminStudents: React.FC = () => {
                 className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#FFA033]"
               >
                 <option value="Active">Active</option>
+                <option value="Blocked">Blocked</option>
                 <option value="Inactive">Inactive</option>
               </select>
             </div>

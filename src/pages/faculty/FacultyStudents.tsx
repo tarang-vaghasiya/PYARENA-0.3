@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Download, Eye, RefreshCw, TrendingUp, Trophy, Users } from 'lucide-react';
+import { CheckCircle2, Download, Eye, RefreshCw, ShieldAlert, ShieldCheck, TrendingUp, Trophy, Unlock, Users } from 'lucide-react';
 import { DataTable, type Column } from '../../components/common/DataTable';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { Modal } from '../../components/common/Modal';
@@ -13,14 +13,17 @@ import { facultyApi, type FacultyStudentSummary } from '../../services/facultyAp
 import { formatRelativeTime } from '../../utils/helpers';
 
 export const FacultyStudents: React.FC = () => {
-  const { studentGroups } = useApp();
+  const { studentGroups, unblockStudent, blockStudent } = useApp();
   const [students, setStudents] = useState<FacultyStudentSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionMsg, setActionMsg] = useState('');
+  const [busyStudentId, setBusyStudentId] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('All');
   const [groupFilter, setGroupFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [selected, setSelected] = useState<FacultyStudentSummary | null>(null);
 
   const loadStudents = async () => {
@@ -65,9 +68,79 @@ export const FacultyStudents: React.FC = () => {
       const matchDept = departmentFilter === 'All' || s.department === departmentFilter;
       const matchGroup =
         groupFilter === 'All' || s.groups.some((g) => g.id === groupFilter);
-      return matchSearch && matchDept && matchGroup;
+      const matchStatus = statusFilter === 'All' || s.status === statusFilter;
+      return matchSearch && matchDept && matchGroup && matchStatus;
     });
-  }, [students, search, departmentFilter, groupFilter]);
+  }, [students, search, departmentFilter, groupFilter, statusFilter]);
+
+  const blockedCount = useMemo(
+    () => students.filter((s) => s.status === 'Blocked').length,
+    [students]
+  );
+
+  const handleUnblock = async (stu: FacultyStudentSummary) => {
+    setBusyStudentId(stu.id);
+    setError('');
+    setActionMsg('');
+    try {
+      await unblockStudent(stu.id);
+      setStudents((prev) =>
+        prev.map((item) =>
+          item.id === stu.id
+            ? { ...item, status: 'Active', aiStrikeCount: 0, blockedReason: '' }
+            : item
+        )
+      );
+      if (selected?.id === stu.id) {
+        setSelected((prev) =>
+          prev
+            ? { ...prev, status: 'Active', aiStrikeCount: 0, blockedReason: '' }
+            : prev
+        );
+      }
+      setActionMsg(`Unblocked ${stu.name} (${stu.grNumber}) and reset AI strikes to 0.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to unblock student.');
+    } finally {
+      setBusyStudentId(null);
+    }
+  };
+
+  const handleBlock = async (stu: FacultyStudentSummary) => {
+    setBusyStudentId(stu.id);
+    setError('');
+    setActionMsg('');
+    try {
+      const updated = await blockStudent(stu.id);
+      setStudents((prev) =>
+        prev.map((item) =>
+          item.id === stu.id
+            ? {
+                ...item,
+                status: updated.status,
+                blockedReason: updated.blockedReason,
+              }
+            : item
+        )
+      );
+      if (selected?.id === stu.id) {
+        setSelected((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: updated.status,
+                blockedReason: updated.blockedReason,
+              }
+            : prev
+        );
+      }
+      setActionMsg(`Blocked ${stu.name} (${stu.grNumber}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to block student.');
+    } finally {
+      setBusyStudentId(null);
+    }
+  };
 
   const avgPassRate = useMemo(() => {
     const withSubs = filtered.filter((s) => s.totalSubmissions > 0);
@@ -195,20 +268,42 @@ export const FacultyStudents: React.FC = () => {
     {
       key: 'status',
       header: 'Status',
-      render: (s) => <StatusBadge status={s.status} />,
+      render: (s) => (
+        <div className="space-y-1">
+          <StatusBadge status={s.status} />
+          {(s.aiStrikeCount ?? 0) > 0 && (
+            <p className="font-mono text-[10px] font-bold text-black/70">
+              AI Strikes: {s.aiStrikeCount}/3
+            </p>
+          )}
+        </div>
+      ),
     },
     {
       key: 'actions',
-      header: 'Details',
+      header: 'Actions',
       render: (s) => (
-        <button
-          type="button"
-          onClick={() => setSelected(s)}
-          className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-white px-2.5 py-1 text-xs font-bold hover:bg-[#FFD13B] cursor-pointer"
-        >
-          <Eye className="w-3.5 h-3.5" />
-          View
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(s.status === 'Blocked' || s.status === 'Inactive') && (
+            <button
+              type="button"
+              disabled={busyStudentId === s.id}
+              onClick={() => void handleUnblock(s)}
+              className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-[#8EE3C3] px-2.5 py-1 text-xs font-extrabold text-black hover:bg-[#FFD13B] disabled:opacity-50 cursor-pointer"
+            >
+              <Unlock className="w-3.5 h-3.5" />
+              {busyStudentId === s.id ? '...' : 'Unblock'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setSelected(s)}
+            className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-white px-2.5 py-1 text-xs font-bold hover:bg-[#FFD13B] cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            View
+          </button>
+        </div>
       ),
     },
   ];
@@ -216,7 +311,7 @@ export const FacultyStudents: React.FC = () => {
   return (
     <FacultyLayout
       title="Student Directory"
-      subtitle="Track cohort progress, submission accuracy, and export reports (read-only view)"
+      subtitle="Track cohort progress, manage blocked accounts, and export reports"
       topbarActions={
         <div className="flex items-center gap-2">
           <SecondaryButton
@@ -245,6 +340,29 @@ export const FacultyStudents: React.FC = () => {
         <StatCard label="Avg. Pass Rate" value={`${avgPassRate}%`} helper="Students with submissions" icon={<TrendingUp className="w-5 h-5 text-black" />} accent="orange" />
       </div>
 
+      {blockedCount > 0 && statusFilter !== 'Blocked' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-black bg-[#FF7A70]/35 px-4 py-3 text-xs font-bold">
+          <span className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            {blockedCount} blocked student account(s) due to 3+ AI-flagged submissions.
+          </span>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('Blocked')}
+            className="rounded-lg border-2 border-black bg-white px-3 py-1 text-xs font-extrabold hover:bg-[#FFD13B] cursor-pointer"
+          >
+            Show Blocked Students
+          </button>
+        </div>
+      )}
+
+      {actionMsg && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border-2 border-black bg-[#8EE3C3] p-3 text-xs font-bold">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          {actionMsg}
+        </div>
+      )}
+
       {error && (
         <div className="mb-4 rounded-xl border-2 border-black bg-[#FFD13B] p-3.5 text-sm font-bold">
           {error}
@@ -270,6 +388,17 @@ export const FacultyStudents: React.FC = () => {
             value={groupFilter}
             onChange={setGroupFilter}
             options={groupOptions}
+          />
+          <FilterDropdown
+            label="Status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { label: 'All', value: 'All' },
+              { label: 'Active', value: 'Active' },
+              { label: 'Blocked', value: 'Blocked' },
+              { label: 'Inactive', value: 'Inactive' },
+            ]}
           />
         </div>
       </div>
@@ -342,6 +471,37 @@ export const FacultyStudents: React.FC = () => {
                 <span className="font-bold text-black/65">Joined</span>
                 <span>{selected.joinedAt}</span>
               </div>
+            </div>
+
+            <div className="rounded-xl border-2 border-black bg-[#FFF9E8] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-extrabold text-black">
+                  Account Status: {selected.status} • AI Strikes: {selected.aiStrikeCount ?? 0}/3
+                </p>
+                {selected.blockedReason && (
+                  <p className="text-xs text-black/75 mt-0.5">{selected.blockedReason}</p>
+                )}
+              </div>
+              {selected.status === 'Blocked' || selected.status === 'Inactive' ? (
+                <SecondaryButton
+                  size="sm"
+                  variant="mint"
+                  disabled={busyStudentId === selected.id}
+                  onClick={() => void handleUnblock(selected)}
+                  icon={<Unlock className="w-3.5 h-3.5" />}
+                >
+                  {busyStudentId === selected.id ? 'Unblocking...' : 'Unblock Student'}
+                </SecondaryButton>
+              ) : (
+                <SecondaryButton
+                  size="sm"
+                  disabled={busyStudentId === selected.id}
+                  onClick={() => void handleBlock(selected)}
+                  icon={<ShieldAlert className="w-3.5 h-3.5" />}
+                >
+                  {busyStudentId === selected.id ? 'Blocking...' : 'Block Student'}
+                </SecondaryButton>
+              )}
             </div>
 
             <div>
