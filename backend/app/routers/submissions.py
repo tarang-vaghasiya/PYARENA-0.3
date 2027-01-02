@@ -12,6 +12,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from ..config import settings
 from ..database import get_db, record_activity
+from ..leetcode_harness import prepare_python_code
 from ..schemas import SubmissionCreate
 from ..security import get_current_user
 from ..utils import now_iso
@@ -338,48 +339,150 @@ async def submit_or_run_code(
     total_cases = max(1, len(test_cases))
     timeout = httpx.Timeout(20.0, connect=8.0)
 
-    # Run mode: execute against custom input or first sample case without saving submission
-    if payload.mode == "run":
-        stdin_input = (
-            payload.customInput
-            if payload.customInput is not None
-            else (test_cases[0]["input"] if test_cases else question.get("sampleInput", ""))
-        )
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            res = await _evaluate_case(client, payload.language, payload.code, stdin_input)
+    exec_code = payload.code
+    used_leetcode = False
+    if payload.language == "Python":
+        exec_code, used_leetcode = prepare_python_code(question["id"], payload.code)
 
-        if res["engine"] == "unavailable":
+    # Run mode: execute against custom input OR all public sample test cases without saving submission
+    if payload.mode == "run":
+        if payload.customInput is not None:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                res = await _evaluate_case(
+                    client, payload.language, exec_code, payload.customInput
+                )
+            if res["engine"] == "unavailable":
+                return {
+                    "mode": "run",
+                    "executed": False,
+                    "status": "Execution Error",
+                    "title": f"Sandbox Unavailable ({payload.language})",
+                    "message": res["stderr"],
+                    "stdout": "",
+                    "stderr": res["stderr"],
+                    "runtimeMs": 0,
+                }
+            combined_err = "\n".join(
+                part
+                for part in (res["compileOutput"].strip(), res["stderr"].strip())
+                if part
+            )
+            ok = res["status"] == "Accepted"
             return {
                 "mode": "run",
-                "executed": False,
-                "title": f"Sandbox Unavailable ({payload.language})",
-                "message": res["stderr"],
-                "stdout": "",
-                "stderr": res["stderr"],
-                "runtimeMs": 0,
+                "executed": True,
+                "status": "Executed" if ok else res["status"],
+                "title": "Custom Input Output" if ok else f"{res['status']}",
+                "message": (
+                    f"Executed custom input in {res['runtimeMs']} ms."
+                    if ok
+                    else f"Finished with {res['status']}."
+                ),
+                "stdout": res["stdout"],
+                "stderr": combined_err,
+                "runtimeMs": res["runtimeMs"],
+                "returncode": 0 if ok else 1,
             }
 
-        combined_err = "\n".join(
-            part for part in (res["compileOutput"].strip(), res["stderr"].strip()) if part
-        )
-        ok = res["status"] == "Accepted"
+        # Evaluate all public sample test cases
+        public_cases = [tc for tc in test_cases if not tc.get("isHidden")] or test_cases[:2]
+        sample_passed = 0
+        sample_failed = 0
+        sample_runtime = 0
+        sample_status = "Accepted"
+        sample_results: list[dict[str, Any]] = []
+        sample_err_msg = ""
+
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            for idx, tc in enumerate(public_cases):
+                res = await _evaluate_case(
+                    client, payload.language, exec_code, tc.get("input", "")
+                )
+                if res["engine"] == "unavailable":
+                    return {
+                        "mode": "run",
+                        "executed": False,
+                        "status": "Execution Error",
+                        "title": f"Sandbox Unavailable ({payload.language})",
+                        "message": res["stderr"],
+                        "stdout": "",
+                        "stderr": res["stderr"],
+                        "runtimeMs": 0,
+                    }
+
+                sample_runtime += res["runtimeMs"]
+                if res["status"] in (
+                    "Compilation Error",
+                    "Time Limit Exceeded",
+                    "Memory Limit Exceeded",
+                    "Runtime Error",
+                    "Execution Error",
+                ):
+                    sample_failed += 1
+                    if sample_status == "Accepted":
+                        sample_status = res["status"]
+                        sample_err_msg = res["compileOutput"] or res["stderr"] or res["status"]
+                    sample_results.append(
+                        {
+                            "caseNumber": idx + 1,
+                            "isHidden": False,
+                            "status": res["status"],
+                            "runtimeMs": res["runtimeMs"],
+                            "memoryMb": res["memoryMb"],
+                            "input": tc.get("input", ""),
+                            "error": res["compileOutput"] or res["stderr"] or res["status"],
+                        }
+                    )
+                    if res["status"] == "Compilation Error":
+                        break
+                    continue
+
+                actual = _normalize_output(res["stdout"])
+                expected = _normalize_output(tc.get("expectedOutput", ""))
+                if actual == expected:
+                    sample_passed += 1
+                    case_st = "Accepted"
+                else:
+                    sample_failed += 1
+                    if sample_status == "Accepted":
+                        sample_status = "Wrong Answer"
+                    case_st = "Wrong Answer"
+                sample_results.append(
+                    {
+                        "caseNumber": idx + 1,
+                        "isHidden": False,
+                        "status": case_st,
+                        "runtimeMs": res["runtimeMs"],
+                        "memoryMb": res["memoryMb"],
+                        "input": tc.get("input", ""),
+                        "expectedOutput": tc.get("expectedOutput", ""),
+                        "actualOutput": res["stdout"],
+                    }
+                )
+
+        avg_ms = max(1, int(sample_runtime / max(1, len(sample_results))))
         return {
             "mode": "run",
             "executed": True,
+            "status": sample_status,
             "title": (
-                f"Live Execution ({payload.language})"
-                if ok
-                else f"{res['status']} ({payload.language})"
+                "Sample Test Cases Passed"
+                if sample_status == "Accepted"
+                else sample_status
             ),
             "message": (
-                f"Executed cleanly via {'Judge0 CE' if res['engine'] == 'judge0' else 'FastAPI Runner'}."
-                if ok
-                else f"Execution finished with {res['status']}."
+                f"Passed {sample_passed}/{len(public_cases)} sample test cases. Click Submit to evaluate all hidden cases."
+                if sample_status == "Accepted"
+                else sample_err_msg or f"Passed {sample_passed}/{len(public_cases)} sample test cases."
             ),
-            "stdout": res["stdout"],
-            "stderr": combined_err,
-            "runtimeMs": res["runtimeMs"],
-            "returncode": 0 if ok else 1,
+            "stdout": sample_results[0].get("actualOutput", "") if sample_results else "",
+            "stderr": sample_err_msg,
+            "runtimeMs": avg_ms,
+            "passedTestCases": sample_passed,
+            "failedTestCases": sample_failed,
+            "totalTestCases": len(public_cases),
+            "testResults": sample_results,
+            "returncode": 0 if sample_status == "Accepted" else 1,
         }
 
     # Submit mode: evaluate ALL test cases via Judge0 (or optional local fallback) and persist in MongoDB
@@ -398,7 +501,7 @@ async def submit_or_run_code(
         for idx, tc in enumerate(test_cases):
             is_hidden = bool(tc.get("isHidden"))
             res = await _evaluate_case(
-                client, payload.language, payload.code, tc.get("input", "")
+                client, payload.language, exec_code, tc.get("input", "")
             )
             if res["engine"] == "unavailable":
                 any_unavailable = True
@@ -510,6 +613,7 @@ async def submit_or_run_code(
         }
         if (
             payload.language == "Python"
+            and not used_leetcode
             and has_stdin_inputs
             and len(unique_outputs) <= 1
             and _is_hardcoded_python_print(payload.code)

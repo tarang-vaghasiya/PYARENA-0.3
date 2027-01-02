@@ -33,6 +33,7 @@ import { useExamProctoring } from '../../hooks/useExamProctoring';
 import { StudentLayout } from '../../layouts/StudentLayout';
 import { api, type ViolationReportResponse } from '../../services/api';
 import type { Exam, ExamSession, ExamSettings, Language } from '../../types';
+import { getStudentProtectionPref } from '../../utils/helpers';
 
 const LANGUAGES: Language[] = ['Python', 'JavaScript', 'C', 'C++'];
 
@@ -212,36 +213,15 @@ export const StudentExamWorkspace: React.FC = () => {
   }, []);
 
   const isSessionActive = session?.status === 'IN_PROGRESS';
+  const profileProtectionDefault = getStudentProtectionPref(authUser?.id);
   const effectiveProctoringEnabled = Boolean(
     isSessionActive &&
       (session?.proctoringEnabled === false
         ? false
-        : settings?.antiCheatingEnabled || session?.selfProctoringOptIn)
+        : settings?.antiCheatingEnabled ||
+          session?.selfProctoringOptIn ||
+          profileProtectionDefault)
   );
-
-  const handleToggleSelfProtection = async () => {
-    if (!session || !isSessionActive) return;
-    if (settings?.antiCheatingEnabled && effectiveProctoringEnabled) return;
-    try {
-      const res = await api.toggleSessionProtection(
-        session.id,
-        !effectiveProctoringEnabled
-      );
-      setSession(res.session);
-      setWarningBanner({
-        level: 'WARNING',
-        message: res.session.proctoringEnabled
-          ? 'Protection turned ON for your examination session.'
-          : 'Protection turned OFF for your session.',
-      });
-    } catch (err) {
-      setWarningBanner({
-        level: 'WARNING',
-        message:
-          err instanceof Error ? err.message : 'Unable to change protection state.',
-      });
-    }
-  };
 
   const { emitViolation } = useExamProctoring({
     enabled: effectiveProctoringEnabled,
@@ -280,12 +260,7 @@ export const StudentExamWorkspace: React.FC = () => {
 
   const handleRunCode = async () => {
     if (!activeQuestion || !session || !isSessionActive) return;
-    const selectedCase =
-      activeQuestion.testCases[activeCaseIdx] ?? activeQuestion.testCases[0];
-    const previewInput =
-      bottomTab === 'custom' && customInput.trim()
-        ? customInput
-        : selectedCase?.input ?? activeQuestion.sampleInput;
+    const usingCustom = bottomTab === 'custom';
 
     setExecuting(true);
     try {
@@ -293,22 +268,37 @@ export const StudentExamWorkspace: React.FC = () => {
         questionId: activeQuestion.id,
         language,
         code: currentCode,
-        customInput: previewInput,
+        customInput: usingCustom ? customInput : undefined,
         examId: exam?.id,
         examSessionId: session.id,
       });
-      setResultBanner({
-        mode: 'run',
-        isLive: res.executed,
-        title: res.title,
-        message: res.message,
-        runtimeMs: res.runtimeMs,
-        outputPreview: res.executed
-          ? `Input:\n${previewInput || '(none)'}\n\nOutput:\n${
-              res.stdout || '(empty)'
-            }${res.stderr ? `\n\nErrors:\n${res.stderr}` : ''}`
-          : res.message,
-      });
+      if (usingCustom) {
+        setResultBanner({
+          mode: 'run',
+          status: res.status ?? (res.returncode === 0 ? 'Executed' : 'Runtime Error'),
+          title: res.title,
+          message: res.message,
+          runtimeMs: res.runtimeMs,
+          outputPreview: res.executed
+            ? `Input:\n${customInput || '(none)'}\n\nOutput:\n${
+                res.stdout || '(empty)'
+              }${res.stderr ? `\n\nErrors:\n${res.stderr}` : ''}`
+            : res.message,
+        });
+      } else {
+        setResultBanner({
+          mode: 'run',
+          status: res.status ?? 'Accepted',
+          title: res.title,
+          message: res.message,
+          runtimeMs: res.runtimeMs,
+          passedTestCases: res.passedTestCases,
+          failedTestCases: res.failedTestCases,
+          totalTestCases: res.totalTestCases,
+          testResults: res.testResults,
+          outputPreview: res.stderr || undefined,
+        });
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Run failed.';
       if (msg.toLowerCase().includes('terminated')) {
@@ -322,7 +312,7 @@ export const StudentExamWorkspace: React.FC = () => {
             : prev
         );
       }
-      setResultBanner({ mode: 'run', title: 'Execution Blocked', message: msg });
+      setResultBanner({ mode: 'run', status: 'Runtime Error', title: 'Execution Blocked', message: msg });
     } finally {
       setExecuting(false);
       setBottomTab('output');
@@ -355,7 +345,6 @@ export const StudentExamWorkspace: React.FC = () => {
       }
       setResultBanner({
         mode: 'submit',
-        isLive: !recorded.isDemoSimulated,
         status: recorded.status,
         title:
           recorded.status === 'Accepted'
@@ -363,7 +352,9 @@ export const StudentExamWorkspace: React.FC = () => {
             : `Verdict: ${recorded.status}`,
         message: res.detailMessage,
         passedTestCases: recorded.passedTestCases,
+        failedTestCases: res.failedTestCases,
         totalTestCases: recorded.totalTestCases,
+        testResults: res.testResults,
         runtimeMs: recorded.runtimeMs,
         memoryMb: recorded.memoryMb,
         outputPreview: res.outputPreview,
@@ -546,29 +537,21 @@ export const StudentExamWorkspace: React.FC = () => {
       <div className="border-b-2 border-black bg-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {effectiveProctoringEnabled ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#FFD13B] px-3 py-0.5 text-xs font-extrabold">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Protection: ON
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#FFF9E8] px-3 py-0.5 text-xs font-extrabold">
-              Protection: OFF
-            </span>
-          )}
-
-          {!settings?.antiCheatingEnabled && isSessionActive && (
-            <button
-              type="button"
-              onClick={() => void handleToggleSelfProtection()}
-              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black px-3 py-0.5 text-xs font-extrabold cursor-pointer ${
-                effectiveProctoringEnabled
-                  ? 'bg-[#8EE3C3] hover:bg-[#FFD13B]'
-                  : 'bg-white hover:bg-[#8EE3C3]'
-              }`}
+            <span
+              className="inline-flex items-center justify-center rounded-full border-2 border-black bg-[#8EE3C3] p-1.5"
+              title="Protection Active"
+              aria-label="Protection Active"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              {effectiveProctoringEnabled ? 'Turn Off Protection' : 'Start Protection'}
-            </button>
+            </span>
+          ) : (
+            <span
+              className="inline-flex items-center justify-center rounded-full border-2 border-black bg-[#FFF9E8] p-1.5"
+              title="Protection Off"
+              aria-label="Protection Off"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-black/50" />
+            </span>
           )}
 
           <span
@@ -853,7 +836,13 @@ export const StudentExamWorkspace: React.FC = () => {
                   className="w-full rounded-lg border-2 border-black bg-[#FFF9E8] p-2 font-mono text-xs"
                 />
               )}
-              {bottomTab === 'output' && <SubmissionResult result={resultBanner} />}
+              {bottomTab === 'output' && (
+                <SubmissionResult
+                  result={resultBanner}
+                  onSubmitNow={() => void handleSubmitCode()}
+                  submitting={executing}
+                />
+              )}
             </div>
           </div>
         </div>

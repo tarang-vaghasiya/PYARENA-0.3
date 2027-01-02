@@ -20,8 +20,6 @@ import {
   Plus,
   RotateCcw,
   Send,
-  ShieldCheck,
-  ShieldOff,
   Sun,
   Terminal,
   Trophy,
@@ -40,6 +38,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { StudentLayout } from '../../layouts/StudentLayout';
 import type { Language } from '../../types';
+import { getStudentProtectionPref } from '../../utils/helpers';
 
 const LANGUAGES: Language[] = ['Python', 'JavaScript', 'C', 'C++'];
 
@@ -102,8 +101,7 @@ export const StudentProblemWorkspace: React.FC = () => {
   const [cursorPos, setCursorPos] = useState({ line: 1, column: 1 });
   const [unlockingHintIdx, setUnlockingHintIdx] = useState<number | null>(null);
   const [hintError, setHintError] = useState('');
-  const [selfProtectionOn, setSelfProtectionOn] = useState(false);
-  const [selfViolations, setSelfViolations] = useState(0);
+  const selfProtectionOn = getStudentProtectionPref(authUser?.id);
   const [selfWarning, setSelfWarning] = useState('');
   const lastPracticeWarnAt = useRef<Record<string, number>>({});
   const lastPracticeHideAt = useRef<number>(0);
@@ -120,7 +118,18 @@ export const StudentProblemWorkspace: React.FC = () => {
     try {
       const saved = localStorage.getItem(getDraftKey(authUser?.id, question.id));
       if (saved) {
-        initial = { ...initial, ...JSON.parse(saved) };
+        const parsed = JSON.parse(saved) as Partial<Record<Language, string>>;
+        // Upgrade stale pre-LeetCode Python drafts if question uses class Solution/LRUCache
+        if (
+          parsed.Python &&
+          (initial.Python.includes('class Solution') ||
+            initial.Python.includes('class LRUCache')) &&
+          !parsed.Python.includes('class Solution') &&
+          !parsed.Python.includes('class LRUCache')
+        ) {
+          delete parsed.Python;
+        }
+        initial = { ...initial, ...parsed };
       }
     } catch {
       // ignore invalid draft JSON
@@ -138,11 +147,7 @@ export const StudentProblemWorkspace: React.FC = () => {
     const now = Date.now();
     if (now - (lastPracticeWarnAt.current[kind] ?? 0) < 500) return;
     lastPracticeWarnAt.current[kind] = now;
-    setSelfViolations((c) => {
-      const next = c + 1;
-      setSelfWarning(`Protection Alert #${next}: ${message}`);
-      return next;
-    });
+    setSelfWarning(`Protection Alert: ${message}`);
   };
 
   useEffect(() => {
@@ -288,53 +293,47 @@ export const StudentProblemWorkspace: React.FC = () => {
   };
 
   const handleDemoRun = async () => {
-    const selectedCase = question.testCases[activeCaseIdx] ?? question.testCases[0];
-    const previewInput =
-      bottomTab === 'custom' && customInput.trim()
-        ? customInput
-        : selectedCase?.input ?? question.sampleInput;
-
+    const usingCustom = bottomTab === 'custom';
     setExecuting(true);
     try {
       const res = await runCode({
         questionId: question.id,
         language,
         code: currentCode,
-        customInput: previewInput,
+        customInput: usingCustom ? customInput : undefined,
       });
 
-      const expectedOut =
-        bottomTab === 'custom'
-          ? ''
-          : (selectedCase?.expectedOutput ?? question.sampleOutput).trim();
-      const actualOut = (res.stdout ?? '').trim();
-      const matched =
-        res.executed &&
-        res.returncode === 0 &&
-        expectedOut.length > 0 &&
-        actualOut.replace(/\s+/g, ' ') === expectedOut.replace(/\s+/g, ' ');
-
-      setDemoResult({
-        mode: 'run',
-        isLive: res.executed,
-        title: matched
-          ? `${res.title} • Matches Sample Output`
-          : res.title,
-        message: res.message,
-        runtimeMs: res.runtimeMs,
-        outputPreview: res.executed
-          ? `Input Used:\n${previewInput || '(none)'}\n\nYour Output:\n${
-              res.stdout || '(empty)'
-            }${expectedOut ? `\n\nExpected Output:\n${expectedOut}` : ''}${
-              res.stderr ? `\n\nErrors / Warnings:\n${res.stderr}` : ''
-            }`
-          : `Input Used:\n${previewInput}\n\nExpected Sample Output:\n${
-              selectedCase?.expectedOutput ?? question.sampleOutput
-            }`,
-      });
+      if (usingCustom) {
+        setDemoResult({
+          mode: 'run',
+          status: res.status ?? (res.returncode === 0 ? 'Executed' : 'Runtime Error'),
+          title: res.title,
+          message: res.message,
+          runtimeMs: res.runtimeMs,
+          outputPreview: res.executed
+            ? `Input:\n${customInput || '(none)'}\n\nOutput:\n${
+                res.stdout || '(empty)'
+              }${res.stderr ? `\n\nErrors:\n${res.stderr}` : ''}`
+            : res.message,
+        });
+      } else {
+        setDemoResult({
+          mode: 'run',
+          status: res.status ?? 'Accepted',
+          title: res.title,
+          message: res.message,
+          runtimeMs: res.runtimeMs,
+          passedTestCases: res.passedTestCases,
+          failedTestCases: res.failedTestCases,
+          totalTestCases: res.totalTestCases,
+          testResults: res.testResults,
+          outputPreview: res.stderr || undefined,
+        });
+      }
     } catch (err) {
       setDemoResult({
         mode: 'run',
+        status: 'Runtime Error',
         title: 'Execution Error',
         message: err instanceof Error ? err.message : 'Failed to run code.',
       });
@@ -772,43 +771,6 @@ export const StudentProblemWorkspace: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => {
-            setSelfProtectionOn((prev) => {
-              const next = !prev;
-              if (next) {
-                setSelfViolations(0);
-                setSelfWarning('');
-              } else {
-                setSelfWarning('');
-              }
-              return next;
-            });
-          }}
-          title={
-            selfProtectionOn
-              ? 'Protection ON — click to turn off'
-              : 'Turn on focus & clipboard protection'
-          }
-          className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2 py-1 text-xs font-extrabold cursor-pointer ${
-            selfProtectionOn
-              ? 'bg-[#8EE3C3] hover:bg-[#FFD13B]'
-              : 'bg-white hover:bg-[#8EE3C3]'
-          }`}
-        >
-          {selfProtectionOn ? (
-            <ShieldCheck className="w-3.5 h-3.5" />
-          ) : (
-            <ShieldOff className="w-3.5 h-3.5" />
-          )}
-          <span>
-            {selfProtectionOn
-              ? `Protection: ON${selfViolations > 0 ? ` (${selfViolations})` : ''}`
-              : 'Protection: OFF'}
-          </span>
-        </button>
-
-        <button
-          type="button"
           onClick={() => setIsFullscreenIde((v) => !v)}
           title={isFullscreenIde ? 'Restore split view' : 'Expand IDE'}
           className="hidden lg:inline-flex items-center gap-1 rounded-lg border-2 border-black bg-white px-2 py-1 text-xs font-bold hover:bg-[#FFD13B] cursor-pointer"
@@ -962,7 +924,13 @@ export const StudentProblemWorkspace: React.FC = () => {
           </div>
         )}
 
-        {bottomTab === 'output' && <SubmissionResult result={demoResult} />}
+        {bottomTab === 'output' && (
+          <SubmissionResult
+            result={demoResult}
+            onSubmitNow={() => void handleDemoSubmit()}
+            submitting={executing}
+          />
+        )}
       </div>
     </div>
   );

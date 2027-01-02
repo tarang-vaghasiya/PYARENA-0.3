@@ -148,11 +148,16 @@ export interface UnlockHintResponse {
 export interface RunCodeResponse {
   mode: 'run';
   executed: boolean;
+  status?: Submission['status'] | 'Executed';
   title: string;
   message: string;
   stdout: string;
   stderr: string;
   runtimeMs: number;
+  passedTestCases?: number;
+  failedTestCases?: number;
+  totalTestCases?: number;
+  testResults?: TestCaseResult[];
   returncode?: number;
 }
 

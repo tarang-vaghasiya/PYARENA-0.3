@@ -1,11 +1,26 @@
-import React from 'react';
-import { Award, CheckCircle2, Flame, GraduationCap, Trophy } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Award,
+  CheckCircle2,
+  Flame,
+  GraduationCap,
+  ShieldCheck,
+  ShieldOff,
+  Trophy,
+} from 'lucide-react';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useApp } from '../../context/AppContext';
 import { StudentLayout } from '../../layouts/StudentLayout';
+import {
+  getStudentProtectionPref,
+  setStudentProtectionPref,
+} from '../../utils/helpers';
 
 export const StudentProfile: React.FC = () => {
-  const { activeStudent, questions, solvedQuestionIds } = useApp();
+  const { authUser, activeStudent, questions, solvedQuestionIds } = useApp();
+  const [protectionOn, setProtectionOn] = useState<boolean>(() =>
+    getStudentProtectionPref(authUser?.id)
+  );
 
   const solvedQuestions = questions.filter((q) => solvedQuestionIds.has(q.id));
 
@@ -16,15 +31,40 @@ export const StudentProfile: React.FC = () => {
     { name: 'DSA Explorer', desc: 'Solved problems across 4+ topics', bg: 'bg-[#C8B6F0]' },
   ];
 
+  const handleToggleProtection = () => {
+    const next = !protectionOn;
+    setProtectionOn(next);
+    setStudentProtectionPref(authUser?.id, next);
+  };
+
   return (
     <StudentLayout
       title="Student Profile"
-      subtitle="Demonstration student card & campus coding achievements"
+      subtitle="Campus coding profile & achievements"
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Profile Card */}
-        <div className="rounded-2xl border-2 border-black bg-white p-6 neo-shadow">
-          <div className="flex items-center gap-4">
+        <div className="rounded-2xl border-2 border-black bg-white p-6 neo-shadow relative">
+          {/* Icon-only Shield Logo toggle */}
+          <button
+            type="button"
+            onClick={handleToggleProtection}
+            aria-label={protectionOn ? 'Protection ON' : 'Protection OFF'}
+            title={protectionOn ? 'Protection ON' : 'Protection OFF'}
+            className={`absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black neo-shadow-sm cursor-pointer transition-colors ${
+              protectionOn
+                ? 'bg-[#8EE3C3] hover:bg-[#FFD13B]'
+                : 'bg-[#FFF9E8] hover:bg-[#8EE3C3]'
+            }`}
+          >
+            {protectionOn ? (
+              <ShieldCheck className="w-4 h-4 text-black" />
+            ) : (
+              <ShieldOff className="w-4 h-4 text-black/60" />
+            )}
+          </button>
+
+          <div className="flex items-center gap-4 pr-10">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-black bg-[#FFA033] font-display text-2xl font-extrabold neo-shadow-sm">
               {activeStudent.name
                 .split(' ')
@@ -77,7 +117,7 @@ export const StudentProfile: React.FC = () => {
           <div className="rounded-2xl border-2 border-black bg-white p-6 neo-shadow">
             <h3 className="font-display text-lg font-bold mb-4 flex items-center gap-2">
               <Award className="w-5 h-5 text-[#FFA033]" />
-              Earned Demo Badges
+              Earned Badges
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {badges.map((b) => (

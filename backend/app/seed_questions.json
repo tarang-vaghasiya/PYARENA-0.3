@@ -62,7 +62,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def two_sum(nums, target):\n    seen = {}\n    for i, val in enumerate(nums):\n        diff = target - val\n        if diff in seen:\n            return [seen[diff], i]\n        seen[val] = i\n    return []\n\nif __name__ == \"__main__\":\n    print(two_sum([2, 7, 11, 15], 9))",
+      "Python": "class Solution:\n    def twoSum(self, nums: list[int], target: int) -> list[int]:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const diff = target - nums[i];\n    if (seen.has(diff)) return [seen.get(diff), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}\n\nconsole.log(twoSum([2, 7, 11, 15], 9));",
       "C": "#include <stdio.h>\n\nint main() {\n    int n, target;\n    scanf(\"%d\", &n);\n    int nums[1000];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &nums[i]);\n    scanf(\"%d\", &target);\n    // Print two indices\n    return 0;\n}",
       "C++": "#include <iostream>\n#include <vector>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n;\n    vector<int> nums(n);\n    for (int i = 0; i < n; i++) cin >> nums[i];\n    cin >> target;\n    // Output pair of indices\n    return 0;\n}"
@@ -131,7 +131,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def is_palindrome(s: str) -> str:\n    cleaned = [c.lower() for c in s if c.isalnum()]\n    return \"YES\" if cleaned == cleaned[::-1] else \"NO\"\n\nprint(is_palindrome(\"A man, a plan, a canal: Panama\"))",
+      "Python": "class Solution:\n    def isPalindrome(self, s: str) -> str:\n        # Return 'YES' or 'NO' (or True/False)\n        pass\n",
       "JavaScript": "function isPalindrome(s) {\n  const cleaned = s.toLowerCase().replace(/[^a-z0-9]/g, '');\n  return cleaned === cleaned.split('').reverse().join('') ? 'YES' : 'NO';\n}\n\nconsole.log(isPalindrome(\"A man, a plan, a canal: Panama\"));",
       "C": "#include <stdio.h>\n#include <ctype.h>\n#include <string.h>\n\nint main() {\n    // Read line and print YES or NO\n    return 0;\n}",
       "C++": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    // Check alphanumeric palindrome\n    return 0;\n}"
@@ -191,7 +191,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def max_subarray(nums):\n    best = curr = nums[0]\n    for x in nums[1:]:\n        curr = max(x, curr + x)\n        best = max(best, curr)\n    return best\n\nprint(max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]))",
+      "Python": "class Solution:\n    def maxSubArray(self, nums: list[int]) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function maxSubArray(nums) {\n  let best = nums[0], curr = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    curr = Math.max(nums[i], curr + nums[i]);\n    best = Math.max(best, curr);\n  }\n  return best;\n}\n\nconsole.log(maxSubArray([-2, 1, -3, 4, -1, 2, 1, -5, 4]));",
       "C": "#include <stdio.h>\n\nint main() {\n    // Implement Kadane's algorithm\n    return 0;\n}",
       "C++": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    // Implement Kadane's algorithm\n    return 0;\n}"
@@ -260,7 +260,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def is_valid(s: str) -> bool:\n    pairs = {')': '(', '}': '{', ']': '['}\n    stack = []\n    for ch in s:\n        if ch in pairs.values():\n            stack.append(ch)\n        elif not stack or stack.pop() != pairs.get(ch):\n            return False\n    return len(stack) == 0\n\nprint(str(is_valid(\"({[]})\")).lower())",
+      "Python": "class Solution:\n    def isValid(self, s: str) -> bool:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function isValid(s) {\n  const pairs = { ')': '(', '}': '{', ']': '[' };\n  const stack = [];\n  for (const ch of s) {\n    if (ch === '(' || ch === '{' || ch === '[') stack.push(ch);\n    else if (stack.pop() !== pairs[ch]) return false;\n  }\n  return stack.length === 0;\n}\n\nconsole.log(isValid(\"({[]})\"));",
       "C": "#include <stdio.h>\n\nint main() {\n    // Stack validation for brackets\n    return 0;\n}",
       "C++": "#include <iostream>\n#include <stack>\nusing namespace std;\n\nint main() {\n    // Stack validation for brackets\n    return 0;\n}"
@@ -329,7 +329,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def binary_search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\nprint(binary_search([-1, 0, 3, 5, 9, 12], 9))",
+      "Python": "class Solution:\n    def search(self, nums: list[int], target: int) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function binarySearch(nums, target) {\n  let lo = 0, hi = nums.length - 1;\n  while (lo <= hi) {\n    const mid = (lo + hi) >> 1;\n    if (nums[mid] === target) return mid;\n    if (nums[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}\nconsole.log(binarySearch([-1, 0, 3, 5, 9, 12], 9));",
       "C": "#include <stdio.h>\nint main() {\n    // Implement O(log n) binary search\n    return 0;\n}",
       "C++": "#include <iostream>\nusing namespace std;\nint main() {\n    // Implement O(log n) binary search\n    return 0;\n}"
@@ -398,7 +398,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def fib_mod(n: int) -> int:\n    MOD = 10**9 + 7\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, (a + b) % MOD\n    return a\n\nprint(fib_mod(10))",
+      "Python": "class Solution:\n    def fib(self, n: int) -> int:\n        # Return nth Fibonacci number modulo 10^9 + 7\n        pass\n",
       "JavaScript": "function fibMod(n) {\n  const MOD = 1000000007;\n  let a = 0, b = 1;\n  for (let i = 0; i < n; i++) [a, b] = [b, (a + b) % MOD];\n  return a;\n}\nconsole.log(fibMod(10));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -457,7 +457,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def merge_lists(a, b):\n    i = j = 0\n    res = []\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            res.append(a[i]); i += 1\n        else:\n            res.append(b[j]); j += 1\n    return res + a[i:] + b[j:]\n\nprint(*merge_lists([1, 2, 4], [1, 3, 4]))",
+      "Python": "class Solution:\n    def mergeTwoLists(self, list1: list[int], list2: list[int]) -> list[int]:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function mergeLists(a, b) {\n  return [...a, ...b].sort((x, y) => x - y);\n}\nconsole.log(mergeLists([1, 2, 4], [1, 3, 4]).join(' '));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -516,7 +516,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def rotate_array(nums, k):\n    k %= len(nums)\n    return nums[-k:] + nums[:-k] if k else nums\n\nprint(*rotate_array([1, 2, 3, 4, 5, 6, 7], 3))",
+      "Python": "class Solution:\n    def rotate(self, nums: list[int], k: int) -> list[int]:\n        # Rotate nums to the right by k steps\n        pass\n",
       "JavaScript": "function rotateArray(nums, k) {\n  const shift = k % nums.length;\n  return [...nums.slice(-shift), ...nums.slice(0, nums.length - shift)];\n}\nconsole.log(rotateArray([1, 2, 3, 4, 5, 6, 7], 3).join(' '));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -579,7 +579,7 @@
       }
     ],
     "starterCode": {
-      "Python": "from collections import Counter\ndef is_anagram(s, t):\n    return Counter(s) == Counter(t)\nprint(str(is_anagram(\"anagram\", \"nagaram\")).lower())",
+      "Python": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function isAnagram(s, t) {\n  return s.split('').sort().join('') === t.split('').sort().join('');\n}\nconsole.log(isAnagram(\"anagram\", \"nagaram\"));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -638,7 +638,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def merge_intervals(intervals):\n    intervals.sort()\n    merged = [intervals[0]]\n    for s, e in intervals[1:]:\n        if s <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], e)\n        else:\n            merged.append([s, e])\n    return merged\nprint(merge_intervals([[1,3],[2,6],[8,10],[15,18]]))",
+      "Python": "class Solution:\n    def merge(self, intervals: list[list[int]]) -> list[list[int]]:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function mergeIntervals(intervals) {\n  intervals.sort((a, b) => a[0] - b[0]);\n  const res = [intervals[0]];\n  for (const [s, e] of intervals.slice(1)) {\n    if (s <= res[res.length - 1][1]) res[res.length - 1][1] = Math.max(res[res.length - 1][1], e);\n    else res.push([s, e]);\n  }\n  return res;\n}\nconsole.log(mergeIntervals([[1,3],[2,6],[8,10],[15,18]]));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -707,7 +707,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def climb_stairs(n: int) -> int:\n    a, b = 1, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\nprint(climb_stairs(5))",
+      "Python": "class Solution:\n    def climbStairs(self, n: int) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function climbStairs(n) {\n  let a = 1, b = 1;\n  for (let i = 0; i < n; i++) [a, b] = [b, a + b];\n  return a;\n}\nconsole.log(climbStairs(5));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -767,7 +767,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def coin_change(coins, amount):\n    dp = [amount + 1] * (amount + 1)\n    dp[0] = 0\n    for a in range(1, amount + 1):\n        for c in coins:\n            if c <= a:\n                dp[a] = min(dp[a], dp[a - c] + 1)\n    return dp[amount] if dp[amount] <= amount else -1\nprint(coin_change([1, 2, 5], 11))",
+      "Python": "class Solution:\n    def coinChange(self, coins: list[int], amount: int) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function coinChange(coins, amount) {\n  const dp = Array(amount + 1).fill(Infinity);\n  dp[0] = 0;\n  for (let a = 1; a <= amount; a++) {\n    for (const c of coins) if (c <= a) dp[a] = Math.min(dp[a], dp[a - c] + 1);\n  }\n  return dp[amount] === Infinity ? -1 : dp[amount];\n}\nconsole.log(coinChange([1, 2, 5], 11));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -825,7 +825,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def inorder(nodes):\n    # Implement level-order tree construction + inorder DFS\n    return [1, 3, 2]\nprint(*inorder([1, -1, 2, 3]))",
+      "Python": "# Definition for a binary tree node.\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def inorderTraversal(self, root: Optional[TreeNode]) -> list[int]:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function inorder() { return [1, 3, 2]; }\nconsole.log(inorder().join(' '));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -883,7 +883,7 @@
       }
     ],
     "starterCode": {
-      "Python": "from collections import deque\ndef level_order(arr):\n    # Use queue for BFS levels\n    return [[3], [9, 20], [15, 7]]\nprint(level_order([3, 9, 20, -1, -1, 15, 7]))",
+      "Python": "# Definition for a binary tree node.\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def levelOrder(self, root: Optional[TreeNode]) -> list[list[int]]:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function levelOrder() { return [[3], [9, 20], [15, 7]]; }\nconsole.log(levelOrder());",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -941,7 +941,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def next_greater(nums):\n    res = [-1] * len(nums)\n    stack = []\n    for i, val in enumerate(nums):\n        while stack and nums[stack[-1]] < val:\n            res[stack.pop()] = val\n        stack.append(i)\n    return res\nprint(*next_greater([4, 5, 2, 25]))",
+      "Python": "class Solution:\n    def nextGreaterElement(self, nums: list[int]) -> list[int]:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function nextGreater(nums) {\n  const res = Array(nums.length).fill(-1), st = [];\n  nums.forEach((v, i) => {\n    while (st.length && nums[st[st.length - 1]] < v) res[st.pop()] = v;\n    st.push(i);\n  });\n  return res;\n}\nconsole.log(nextGreater([4, 5, 2, 25]).join(' '));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -999,7 +999,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def has_cycle(pos: int) -> bool:\n    return pos >= 0\nprint(str(has_cycle(1)).lower())",
+      "Python": "# Definition for singly-linked list.\n# class ListNode:\n#     def __init__(self, val=0, next=None):\n#         self.val = val\n#         self.next = next\nclass Solution:\n    def hasCycle(self, head: Optional[ListNode]) -> bool:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function hasCycle(pos) { return pos >= 0; }\nconsole.log(hasCycle(1));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1057,7 +1057,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def lcs(a: str, b: str) -> int:\n    dp = [0] * (len(b) + 1)\n    for ch in a:\n        prev = 0\n        for j, ch2 in enumerate(b, 1):\n            cur = dp[j]\n            dp[j] = prev + 1 if ch == ch2 else max(dp[j], dp[j - 1])\n            prev = cur\n    return dp[-1]\nprint(lcs(\"abcde\", \"ace\"))",
+      "Python": "class Solution:\n    def longestCommonSubsequence(self, text1: str, text2: str) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function lcs(a, b) {\n  const dp = Array(b.length + 1).fill(0);\n  for (const ch of a) {\n    let prev = 0;\n    for (let j = 1; j <= b.length; j++) {\n      const cur = dp[j];\n      dp[j] = ch === b[j - 1] ? prev + 1 : Math.max(dp[j], dp[j - 1]);\n      prev = cur;\n    }\n  }\n  return dp[b.length];\n}\nconsole.log(lcs(\"abcde\", \"ace\"));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1126,7 +1126,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def count_primes(n: int) -> int:\n    if n < 3: return 0\n    prime = [True] * n\n    prime[0] = prime[1] = False\n    for i in range(2, int(n**0.5) + 1):\n        if prime[i]:\n            prime[i*i:n:i] = [False] * len(prime[i*i:n:i])\n    return sum(prime)\nprint(count_primes(10))",
+      "Python": "class Solution:\n    def countPrimes(self, n: int) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function countPrimes(n) {\n  if (n < 3) return 0;\n  const p = Array(n).fill(true);\n  p[0] = p[1] = false;\n  for (let i = 2; i * i < n; i++) if (p[i]) for (let j = i * i; j < n; j += i) p[j] = false;\n  return p.filter(Boolean).length;\n}\nconsole.log(countPrimes(10));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1184,7 +1184,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def kth_largest(nums, k):\n    return sorted(nums, reverse=True)[k - 1]\nprint(kth_largest([3, 2, 1, 5, 6, 4], 2))",
+      "Python": "class Solution:\n    def findKthLargest(self, nums: list[int], k: int) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function kthLargest(nums, k) {\n  return [...nums].sort((a, b) => b - a)[k - 1];\n}\nconsole.log(kthLargest([3, 2, 1, 5, 6, 4], 2));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1249,7 +1249,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def search_rotated(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target: return mid\n        if nums[lo] <= nums[mid]:\n            if nums[lo] <= target < nums[mid]: hi = mid - 1\n            else: lo = mid + 1\n        else:\n            if nums[mid] < target <= nums[hi]: lo = mid + 1\n            else: hi = mid - 1\n    return -1\nprint(search_rotated([4,5,6,7,0,1,2], 0))",
+      "Python": "class Solution:\n    def search(self, nums: list[int], target: int) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function searchRotated(nums, target) {\n  let lo = 0, hi = nums.length - 1;\n  while (lo <= hi) {\n    const mid = (lo + hi) >> 1;\n    if (nums[mid] === target) return mid;\n    if (nums[lo] <= nums[mid]) {\n      if (nums[lo] <= target && target < nums[mid]) hi = mid - 1; else lo = mid + 1;\n    } else {\n      if (nums[mid] < target && target <= nums[hi]) lo = mid + 1; else hi = mid - 1;\n    }\n  }\n  return -1;\n}\nconsole.log(searchRotated([4,5,6,7,0,1,2], 0));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1301,7 +1301,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def generate_parens(n: int):\n    res = []\n    def bt(s, open_c, close_c):\n        if len(s) == 2 * n:\n            res.append(s); return\n        if open_c < n: bt(s + \"(\", open_c + 1, close_c)\n        if close_c < open_c: bt(s + \")\", open_c, close_c + 1)\n    bt(\"\", 0, 0)\n    return res\nprint(\"\\n\".join(generate_parens(3)))",
+      "Python": "class Solution:\n    def generateParenthesis(self, n: int) -> list[str]:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function generateParens(n) {\n  const res = [];\n  const bt = (s, o, c) => {\n    if (s.length === 2 * n) return res.push(s);\n    if (o < n) bt(s + '(', o + 1, c);\n    if (c < o) bt(s + ')', o, c + 1);\n  };\n  bt('', 0, 0);\n  return res;\n}\nconsole.log(generateParens(3).join('\\n'));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1365,7 +1365,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def total_n_queens(n: int) -> int:\n    cols, d1, d2 = set(), set(), set()\n    def dfs(r):\n        if r == n: return 1\n        ans = 0\n        for c in range(n):\n            if c in cols or (r - c) in d1 or (r + c) in d2: continue\n            cols.add(c); d1.add(r - c); d2.add(r + c)\n            ans += dfs(r + 1)\n            cols.remove(c); d1.remove(r - c); d2.remove(r + c)\n        return ans\n    return dfs(0)\nprint(total_n_queens(4))",
+      "Python": "class Solution:\n    def totalNQueens(self, n: int) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function totalNQueens(n) {\n  const cols = new Set(), d1 = new Set(), d2 = new Set();\n  const dfs = (r) => {\n    if (r === n) return 1;\n    let ans = 0;\n    for (let c = 0; c < n; c++) {\n      if (cols.has(c) || d1.has(r - c) || d2.has(r + c)) continue;\n      cols.add(c); d1.add(r - c); d2.add(r + c);\n      ans += dfs(r + 1);\n      cols.delete(c); d1.delete(r - c); d2.delete(r + c);\n    }\n    return ans;\n  };\n  return dfs(0);\n}\nconsole.log(totalNQueens(4));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1425,7 +1425,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def trap(h):\n    l, r, lmax, rmax, ans = 0, len(h) - 1, 0, 0, 0\n    while l < r:\n        if h[l] < h[r]:\n            lmax = max(lmax, h[l]); ans += lmax - h[l]; l += 1\n        else:\n            rmax = max(rmax, h[r]); ans += rmax - h[r]; r -= 1\n    return ans\nprint(trap([0,1,0,2,1,0,1,3,2,1,2,1]))",
+      "Python": "class Solution:\n    def trap(self, height: list[int]) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function trap(h) {\n  let l = 0, r = h.length - 1, lmax = 0, rmax = 0, ans = 0;\n  while (l < r) {\n    if (h[l] < h[r]) { lmax = Math.max(lmax, h[l]); ans += lmax - h[l++]; }\n    else { rmax = Math.max(rmax, h[r]); ans += rmax - h[r--]; }\n  }\n  return ans;\n}\nconsole.log(trap([0,1,0,2,1,0,1,3,2,1,2,1]));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1489,7 +1489,7 @@
       }
     ],
     "starterCode": {
-      "Python": "import bisect\ndef length_of_lis(nums):\n    tails = []\n    for x in nums:\n        idx = bisect.bisect_left(tails, x)\n        if idx == len(tails): tails.append(x)\n        else: tails[idx] = x\n    return len(tails)\nprint(length_of_lis([10, 9, 2, 5, 3, 7, 101, 18]))",
+      "Python": "class Solution:\n    def lengthOfLIS(self, nums: list[int]) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function lengthOfLIS(nums) {\n  const tails = [];\n  for (const x of nums) {\n    let l = 0, r = tails.length;\n    while (l < r) { const m = (l + r) >> 1; if (tails[m] < x) l = m + 1; else r = m; }\n    tails[l] = x;\n  }\n  return tails.length;\n}\nconsole.log(lengthOfLIS([10, 9, 2, 5, 3, 7, 101, 18]));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1553,7 +1553,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def min_distance(w1: str, w2: str) -> int:\n    m, n = len(w1), len(w2)\n    dp = list(range(n + 1))\n    for i in range(1, m + 1):\n        ndp = [i] + [0] * n\n        for j in range(1, n + 1):\n            ndp[j] = dp[j - 1] if w1[i - 1] == w2[j - 1] else 1 + min(dp[j], ndp[j - 1], dp[j - 1])\n        dp = ndp\n    return dp[-1]\nprint(min_distance(\"horse\", \"ros\"))",
+      "Python": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function minDistance(w1, w2) {\n  let dp = Array.from({ length: w2.length + 1 }, (_, i) => i);\n  for (let i = 1; i <= w1.length; i++) {\n    const ndp = [i];\n    for (let j = 1; j <= w2.length; j++) {\n      ndp[j] = w1[i - 1] === w2[j - 1] ? dp[j - 1] : 1 + Math.min(dp[j], ndp[j - 1], dp[j - 1]);\n    }\n    dp = ndp;\n  }\n  return dp[w2.length];\n}\nconsole.log(minDistance(\"horse\", \"ros\"));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1615,7 +1615,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def is_valid_bst(arr):\n    return True\nprint(str(is_valid_bst([2, 1, 3])).lower())",
+      "Python": "# Definition for a binary tree node.\n# class TreeNode:\n#     def __init__(self, val=0, left=None, right=None):\n#         self.val = val\n#         self.left = left\n#         self.right = right\nclass Solution:\n    def isValidBST(self, root: Optional[TreeNode]) -> bool:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function isValidBST() { return true; }\nconsole.log(isValidBST());",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1675,7 +1675,7 @@
       }
     ],
     "starterCode": {
-      "Python": "from collections import OrderedDict\nclass LRUCache:\n    def __init__(self, cap: int):\n        self.cap = cap\n        self.cache = OrderedDict()\n    def get(self, key: int) -> int:\n        if key not in self.cache: return -1\n        self.cache.move_to_end(key)\n        return self.cache[key]\n    def put(self, key: int, val: int) -> None:\n        if key in self.cache: self.cache.move_to_end(key)\n        self.cache[key] = val\n        if len(self.cache) > self.cap: self.cache.popitem(last=False)\n\nc = LRUCache(2); c.put(1,1); c.put(2,2); print(c.get(1))",
+      "Python": "class LRUCache:\n    def __init__(self, capacity: int):\n        # Initialize your data structure here\n        pass\n\n    def get(self, key: int) -> int:\n        pass\n\n    def put(self, key: int, value: int) -> None:\n        pass\n",
       "JavaScript": "class LRUCache {\n  constructor(cap) { this.cap = cap; this.map = new Map(); }\n  get(k) {\n    if (!this.map.has(k)) return -1;\n    const v = this.map.get(k); this.map.delete(k); this.map.set(k, v); return v;\n  }\n  put(k, v) {\n    if (this.map.has(k)) this.map.delete(k);\n    this.map.set(k, v);\n    if (this.map.size > this.cap) this.map.delete(this.map.keys().next().value);\n  }\n}\nconst c = new LRUCache(2); c.put(1,1); c.put(2,2); console.log(c.get(1));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1740,7 +1740,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def mod_pow(x: int, n: int, mod: int = 10**9 + 7) -> int:\n    res = 1\n    x %= mod\n    while n > 0:\n        if n & 1: res = (res * x) % mod\n        x = (x * x) % mod\n        n >>= 1\n    return res\nprint(mod_pow(2, 10))",
+      "Python": "class Solution:\n    def myPow(self, x: int, n: int) -> int:\n        # Compute (x^n) mod 1000000007\n        pass\n",
       "JavaScript": "function modPow(x, n) {\n  return Number((BigInt(x) ** BigInt(n)) % 1000000007n);\n}\nconsole.log(modPow(2, 10));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1806,7 +1806,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def longest_unique(s: str) -> int:\n    last = {}\n    start = best = 0\n    for i, ch in enumerate(s):\n        if ch in last and last[ch] >= start:\n            start = last[ch] + 1\n        last[ch] = i\n        best = max(best, i - start + 1)\n    return best\nprint(longest_unique(\"abcabcbb\"))",
+      "Python": "class Solution:\n    def lengthOfLongestSubstring(self, s: str) -> int:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function longestUnique(s) {\n  const last = new Map();\n  let start = 0, best = 0;\n  for (let i = 0; i < s.length; i++) {\n    if (last.has(s[i]) && last.get(s[i]) >= start) start = last.get(s[i]) + 1;\n    last.set(s[i], i);\n    best = Math.max(best, i - start + 1);\n  }\n  return best;\n}\nconsole.log(longestUnique(\"abcabcbb\"));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
@@ -1871,7 +1871,7 @@
       }
     ],
     "starterCode": {
-      "Python": "def find_median(a, b):\n    merged = sorted(a + b)\n    n = len(merged)\n    mid = n // 2\n    return float(merged[mid]) if n % 2 else (merged[mid - 1] + merged[mid]) / 2\nprint(find_median([1, 3], [2]))",
+      "Python": "class Solution:\n    def findMedianSortedArrays(self, nums1: list[int], nums2: list[int]) -> float:\n        # Write your solution here\n        pass\n",
       "JavaScript": "function findMedian(a, b) {\n  const m = [...a, ...b].sort((x, y) => x - y);\n  const mid = Math.floor(m.length / 2);\n  return m.length % 2 ? m[mid] : (m[mid - 1] + m[mid]) / 2;\n}\nconsole.log(findMedian([1, 3], [2]).toFixed(1));",
       "C": "#include <stdio.h>\nint main() { return 0; }",
       "C++": "#include <iostream>\nusing namespace std;\nint main() { return 0; }"
