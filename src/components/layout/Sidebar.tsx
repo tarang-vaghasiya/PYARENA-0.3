@@ -43,7 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const content = (
     <div className="flex h-full flex-col justify-between bg-white border-r-2 border-black w-64">
-      <div>
+      <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b-2 border-black bg-[#FFF9E8]">
           <PyArenaLogo size="sm" showTagline />
           <button
@@ -109,7 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Desktop fixed sidebar */}
-      <aside className="hidden lg:block shrink-0">{content}</aside>
+      <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">{content}</aside>
 
       {/* Mobile / Tablet drawer */}
       {mobileOpen && (
