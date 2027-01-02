@@ -42,9 +42,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const content = (
-    <div className="flex h-full flex-col justify-between bg-white border-r-2 border-black w-64">
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-black bg-[#FFF9E8]">
+    <div className="flex h-full flex-col justify-between bg-white border-r-2 border-black w-64 overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b-2 border-black bg-[#FFF9E8]">
           <PyArenaLogo size="sm" showTagline />
           <button
             type="button"
@@ -56,10 +56,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        <div className="px-4 pt-4 pb-2">
+        <div className="px-4 pt-3 pb-1.5">
           <div
             className={cn(
-              'inline-flex items-center rounded-full border-2 border-black px-3 py-1 text-[11px] font-extrabold tracking-wider',
+              'inline-flex items-center rounded-full border-2 border-black px-3 py-0.5 text-[11px] font-extrabold tracking-wider',
               roleBadge[role].bg
             )}
           >
@@ -67,7 +67,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        <nav className="px-3 py-2 space-y-1.5" aria-label="Sidebar Navigation">
+        <nav className="px-3 py-1.5 space-y-1" aria-label="Sidebar Navigation">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -76,7 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onCloseMobile}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 text-sm font-bold transition-all',
+                  'flex items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-sm font-bold transition-all',
                   isActive
                     ? 'border-black bg-[#FFA033] text-black neo-shadow-sm'
                     : 'border-transparent text-black/80 hover:border-black hover:bg-[#FFF9E8] hover:text-black'
@@ -90,14 +90,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      <div className="p-4 border-t-2 border-black bg-[#FFF9E8]">
-        <div className="mb-3 rounded-xl border-2 border-black bg-white p-2.5 text-[11px] font-semibold text-black/75">
+      <div className="p-3 border-t-2 border-black bg-[#FFF9E8] shrink-0">
+        <div className="mb-2 rounded-xl border-2 border-black bg-white px-2.5 py-2 text-[11px] font-semibold text-black/75">
           Cloud Sync Active • Shared across all devices.
         </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-2.5 text-sm font-bold text-black neo-shadow-sm neo-btn hover:bg-[#FFD13B] cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-2 text-sm font-bold text-black neo-shadow-sm neo-btn hover:bg-[#FFD13B] cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           <span>Sign Out</span>
@@ -108,8 +108,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop fixed sidebar */}
-      <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">{content}</aside>
+      {/* Desktop fixed non-scrolling sidebar */}
+      <aside className="hidden lg:block shrink-0 h-screen overflow-hidden">{content}</aside>
 
       {/* Mobile / Tablet drawer */}
       {mobileOpen && (

@@ -25,7 +25,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#FFF9E8] text-black">
+    <div className="flex min-h-screen lg:h-screen lg:overflow-hidden bg-[#FFF9E8] text-black">
       <Sidebar
         role={role}
         navItems={navItems}
@@ -33,7 +33,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         onCloseMobile={() => setMobileOpen(false)}
       />
 
-      <div className="flex flex-1 flex-col min-w-0">
+      <div className="flex flex-1 flex-col min-w-0 lg:h-screen lg:overflow-y-auto">
         <Topbar
           role={role}
           title={title}
