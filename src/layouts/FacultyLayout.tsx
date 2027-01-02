@@ -9,6 +9,7 @@ import {
   PlusSquare,
   Settings,
   ShieldAlert,
+  Target,
   UsersRound,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
@@ -58,6 +59,11 @@ const FACULTY_NAV: NavItem[] = [
     label: 'Students',
     to: '/faculty/students',
     icon: <GraduationCap className="w-4 h-4" />,
+  },
+  {
+    label: 'Student Progress',
+    to: '/faculty/student-progress',
+    icon: <Target className="w-4 h-4" />,
   },
   {
     label: 'Analytics',

@@ -1,4 +1,5 @@
 import random
+import re
 import time
 from typing import Any, Literal, Optional
 
@@ -480,3 +481,249 @@ async def delete_assignment(
         raise HTTPException(status_code=404, detail="Assignment not found.")
     await db.faculty_assignments.delete_one({"id": assignment_id})
     return {"deleted": True, "id": assignment_id}
+
+
+_AI_PHRASE_PATTERNS = [
+    re.compile(r"#\s*(step\s*\d+|time\s*complexity|space\s*complexity|edge\s*case|helper\s*function|explanation)", re.I),
+    re.compile(r"//\s*(step\s*\d+|time\s*complexity|space\s*complexity|edge\s*case|helper\s*function)", re.I),
+    re.compile(r"O\(\s*n\s*(\log\s*n|\^2)?\s*\)", re.I),
+    re.compile(r'"""[\s\S]{40,}"""'),
+    re.compile(r"/\*\*[\s\S]{40,}\*/"),
+]
+
+_TYPE_HINT_PATTERN = re.compile(r"def\s+\w+\([^)]*:\s*[A-Za-z\[\], ]+\)\s*->\s*[A-Za-z\[\], ]+:")
+_MAIN_GUARD_PATTERN = re.compile(r'if\s+__name__\s*==\s*[\'"]__main__[\'"]\s*:')
+
+
+def _analyze_code_for_ai_signals(code: str, language: str) -> dict[str, Any]:
+    """Compute a transparent, heuristic AI-likelihood signal from code style patterns.
+
+    NOTE: This is an estimate only and cannot prove whether AI was used.
+    """
+    text = code or ""
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    line_count = len(lines)
+    if line_count == 0:
+        return {"score": 0, "level": "Low", "signals": []}
+
+    score = 0
+    signals: list[str] = []
+
+    comment_lines = sum(
+        1
+        for ln in lines
+        if ln.lstrip().startswith(("#", "//", "/*", "*"))
+    )
+    comment_ratio = comment_lines / max(1, line_count)
+    if comment_lines >= 4 and comment_ratio >= 0.25:
+        score += 28
+        signals.append(f"High comment density ({round(comment_ratio * 100)}% of non-empty lines)")
+    elif comment_lines >= 3 and comment_ratio >= 0.15:
+        score += 14
+        signals.append("Multiple structured explanatory comments")
+
+    phrase_hits = sum(1 for pat in _AI_PHRASE_PATTERNS if pat.search(text))
+    if phrase_hits >= 2:
+        score += 32
+        signals.append("Contains typical AI-style docstring or complexity/step comments")
+    elif phrase_hits == 1:
+        score += 16
+        signals.append("Contains structured comment/docstring phrasing")
+
+    if language == "Python":
+        if _TYPE_HINT_PATTERN.search(text):
+            score += 18
+            signals.append("Uses full Python function type annotations (param & return hints)")
+        if _MAIN_GUARD_PATTERN.search(text) and line_count >= 12:
+            score += 10
+            signals.append("Uses formal `if __name__ == '__main__':` entry guard")
+
+    # Long, polished single-submission style indicator
+    long_identifier_lines = sum(1 for ln in lines if len(ln.strip()) >= 65)
+    if line_count >= 20 and long_identifier_lines >= 4:
+        score += 12
+        signals.append("Verbose, highly polished multi-line implementation")
+
+    score = min(100, score)
+    if score >= 60:
+        level = "High"
+    elif score >= 30:
+        level = "Medium"
+    else:
+        level = "Low"
+
+    return {"score": score, "level": level, "signals": signals}
+
+
+@router.get("/student-progress")
+async def get_all_student_progress(
+    current_user: dict[str, Any] = Depends(require_roles("faculty", "admin")),
+):
+    db = get_db()
+    students = (
+        await db.users.find({"role": "student"}, {"_id": 0, "passwordHash": 0})
+        .sort("totalScore", -1)
+        .to_list(length=1000)
+    )
+    published_questions = await db.questions.find(
+        {"status": "Published"},
+        {"_id": 0, "id": 1, "difficulty": 1, "topic": 1, "title": 1},
+    ).to_list(length=1000)
+    groups = await db.student_groups.find({}, {"_id": 0}).to_list(length=500)
+    submissions = (
+        await db.submissions.find(
+            {},
+            {
+                "_id": 0,
+                "id": 1,
+                "studentId": 1,
+                "questionId": 1,
+                "questionTitle": 1,
+                "language": 1,
+                "status": 1,
+                "submittedAt": 1,
+                "code": 1,
+            },
+        )
+        .sort("submittedAt", -1)
+        .to_list(length=5000)
+    )
+
+    total_published = len(published_questions)
+    diff_totals = {"Easy": 0, "Medium": 0, "Hard": 0}
+    q_diff_map: dict[str, str] = {}
+    for q in published_questions:
+        d = q.get("difficulty", "Easy")
+        diff_totals[d] = diff_totals.get(d, 0) + 1
+        q_diff_map[q["id"]] = d
+
+    groups_by_student: dict[str, list[dict[str, str]]] = {}
+    for g in groups:
+        for sid in g.get("studentIds", []):
+            groups_by_student.setdefault(sid, []).append(
+                {"id": g["id"], "name": g["name"], "code": g.get("code", "")}
+            )
+
+    subs_by_student: dict[str, list[dict[str, Any]]] = {}
+    for s in submissions:
+        sid = s.get("studentId")
+        if sid:
+            subs_by_student.setdefault(sid, []).append(s)
+
+    rows = []
+    for stu in students:
+        sid = stu["id"]
+        solved_ids = set(stu.get("solvedQuestionIds", []))
+        stu_subs = subs_by_student.get(sid, [])
+        total_subs = len(stu_subs)
+        accepted_subs = sum(1 for s in stu_subs if s.get("status") == "Accepted")
+        pass_rate = round((accepted_subs / total_subs) * 100) if total_subs > 0 else 0
+
+        solved_by_diff = {"Easy": 0, "Medium": 0, "Hard": 0}
+        for qid in solved_ids:
+            d = q_diff_map.get(qid)
+            if d:
+                solved_by_diff[d] = solved_by_diff.get(d, 0) + 1
+
+        solved_count = stu.get("solvedCount", len(solved_ids))
+        progress_pct = (
+            min(100, round((solved_count / max(1, total_published)) * 100))
+            if total_published > 0
+            else 0
+        )
+
+        # Heuristic AI signal analysis across student's submissions
+        if total_subs == 0:
+            ai_check = {
+                "score": 0,
+                "level": "No Data",
+                "flaggedSubmissions": 0,
+                "signals": [],
+                "flaggedSamples": [],
+            }
+        else:
+            analyzed = []
+            max_score = 0
+            flagged_count = 0
+            signal_set: list[str] = []
+            for s in stu_subs[:30]:
+                res = _analyze_code_for_ai_signals(
+                    s.get("code", ""), s.get("language", "Python")
+                )
+                if res["score"] > max_score:
+                    max_score = res["score"]
+                if res["level"] in ("Medium", "High"):
+                    flagged_count += 1
+                    analyzed.append(
+                        {
+                            "submissionId": s.get("id", ""),
+                            "questionTitle": s.get("questionTitle", "Problem"),
+                            "language": s.get("language", "Python"),
+                            "status": s.get("status", ""),
+                            "submittedAt": s.get("submittedAt", ""),
+                            "aiScore": res["score"],
+                            "aiLevel": res["level"],
+                            "signals": res["signals"],
+                        }
+                    )
+                for sig in res["signals"]:
+                    if sig not in signal_set:
+                        signal_set.append(sig)
+
+            # Check for sudden high acceptance burst (all accepted on 1st try across >=3 problems)
+            if accepted_subs >= 3 and pass_rate == 100 and max_score >= 30:
+                max_score = min(100, max_score + 10)
+                if "100% pass rate across multiple solved runs alongside polished code" not in signal_set:
+                    signal_set.append(
+                        "100% pass rate across multiple solved runs alongside polished code"
+                    )
+
+            overall_level = (
+                "High" if max_score >= 60 else "Medium" if max_score >= 30 else "Low"
+            )
+            analyzed.sort(key=lambda item: -item["aiScore"])
+            ai_check = {
+                "score": max_score,
+                "level": overall_level,
+                "flaggedSubmissions": flagged_count,
+                "signals": signal_set[:5],
+                "flaggedSamples": analyzed[:5],
+            }
+
+        rows.append(
+            {
+                "id": sid,
+                "grNumber": stu.get("grNumber", ""),
+                "name": stu.get("name", "Student"),
+                "email": stu.get("email", ""),
+                "department": stu.get("department", "Computer Engineering"),
+                "semester": stu.get("semester", 1),
+                "status": stu.get("status", "Active"),
+                "solvedCount": solved_count,
+                "totalPublished": total_published,
+                "progressPct": progress_pct,
+                "totalScore": stu.get("totalScore", 0),
+                "streakDays": stu.get("streakDays", 0),
+                "totalSubmissions": total_subs,
+                "acceptedSubmissions": accepted_subs,
+                "passRate": pass_rate,
+                "lastSubmittedAt": stu_subs[0].get("submittedAt") if stu_subs else None,
+                "groups": groups_by_student.get(sid, []),
+                "difficultyBreakdown": {
+                    "Easy": {"solved": solved_by_diff["Easy"], "total": diff_totals["Easy"]},
+                    "Medium": {"solved": solved_by_diff["Medium"], "total": diff_totals["Medium"]},
+                    "Hard": {"solved": solved_by_diff["Hard"], "total": diff_totals["Hard"]},
+                },
+                "aiCheck": ai_check,
+            }
+        )
+
+    return {
+        "totalPublishedQuestions": total_published,
+        "disclaimer": (
+            "AI-usage indicators are automated heuristic estimates based on code style patterns "
+            "(comments, docstrings, type hints, structure). They are NOT definitive proof of AI use "
+            "and should always be reviewed by faculty alongside student viva/code walkthrough."
+        ),
+        "students": rows,
+    }

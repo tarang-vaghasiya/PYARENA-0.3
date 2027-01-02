@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Activity,
+  BarChart3,
   Code2,
   FileCheck2,
   GraduationCap,
@@ -31,6 +32,11 @@ const ADMIN_NAV: NavItem[] = [
     label: 'Students',
     to: '/admin/students',
     icon: <Users className="w-4 h-4" />,
+  },
+  {
+    label: 'Student Progress',
+    to: '/admin/student-progress',
+    icon: <BarChart3 className="w-4 h-4" />,
   },
   {
     label: 'Student Groups',

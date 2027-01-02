@@ -146,6 +146,57 @@ export interface FacultyAssignment {
   createdAt: string;
 }
 
+export type AiSignalLevel = 'Low' | 'Medium' | 'High' | 'No Data';
+
+export interface AiFlaggedSample {
+  submissionId: string;
+  questionTitle: string;
+  language: string;
+  status: string;
+  submittedAt: string;
+  aiScore: number;
+  aiLevel: AiSignalLevel;
+  signals: string[];
+}
+
+export interface StudentProgressRow {
+  id: string;
+  grNumber: string;
+  name: string;
+  email: string;
+  department: string;
+  semester: number;
+  status: 'Active' | 'Inactive';
+  solvedCount: number;
+  totalPublished: number;
+  progressPct: number;
+  totalScore: number;
+  streakDays: number;
+  totalSubmissions: number;
+  acceptedSubmissions: number;
+  passRate: number;
+  lastSubmittedAt: string | null;
+  groups: { id: string; name: string; code: string }[];
+  difficultyBreakdown: {
+    Easy: { solved: number; total: number };
+    Medium: { solved: number; total: number };
+    Hard: { solved: number; total: number };
+  };
+  aiCheck: {
+    score: number;
+    level: AiSignalLevel;
+    flaggedSubmissions: number;
+    signals: string[];
+    flaggedSamples: AiFlaggedSample[];
+  };
+}
+
+export interface AllStudentProgressResponse {
+  totalPublishedQuestions: number;
+  disclaimer: string;
+  students: StudentProgressRow[];
+}
+
 export const facultyApi = {
   getOverview: () => facultyRequest<FacultyOverview>('/overview'),
   getStudents: () => facultyRequest<FacultyStudentSummary[]>('/students'),
@@ -197,4 +248,7 @@ export const facultyApi = {
     facultyRequest<{ deleted: boolean; id: string }>(`/assignments/${id}`, {
       method: 'DELETE',
     }),
+
+  getStudentProgress: () =>
+    facultyRequest<AllStudentProgressResponse>('/student-progress'),
 };
