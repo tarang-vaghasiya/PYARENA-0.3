@@ -486,7 +486,7 @@ async def delete_assignment(
 _AI_PHRASE_PATTERNS = [
     re.compile(r"#\s*(step\s*\d+|time\s*complexity|space\s*complexity|edge\s*case|helper\s*function|explanation)", re.I),
     re.compile(r"//\s*(step\s*\d+|time\s*complexity|space\s*complexity|edge\s*case|helper\s*function)", re.I),
-    re.compile(r"O\(\s*n\s*(\log\s*n|\^2)?\s*\)", re.I),
+    re.compile(r"O\(\s*n\s*(log\s*n|\^2)?\s*\)", re.I),
     re.compile(r'"""[\s\S]{40,}"""'),
     re.compile(r"/\*\*[\s\S]{40,}\*/"),
 ]
