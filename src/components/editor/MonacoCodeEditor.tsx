@@ -5,6 +5,18 @@ import type { Language } from '../../types';
 import { getMonacoLanguage } from '../../utils/helpers';
 import { LoadingSkeleton } from '../common/LoadingSkeleton';
 
+export interface EditorProctoringConfig {
+  enabled: boolean;
+  blockCopy?: boolean;
+  blockPaste?: boolean;
+  blockCut?: boolean;
+  blockShortcuts?: boolean;
+  onViolation?: (
+    type: 'COPY_ATTEMPT' | 'PASTE_ATTEMPT' | 'CUT_ATTEMPT' | 'RESTRICTED_SHORTCUT',
+    detail: string
+  ) => void;
+}
+
 interface MonacoCodeEditorProps {
   language: Language;
   value: string;
@@ -14,6 +26,7 @@ interface MonacoCodeEditorProps {
   onRun?: () => void;
   onSubmit?: () => void;
   onCursorChange?: (line: number, column: number) => void;
+  proctoring?: EditorProctoringConfig;
 }
 
 let suggestionsRegistered = false;
@@ -215,12 +228,15 @@ export const MonacoCodeEditor: React.FC<MonacoCodeEditorProps> = ({
   onRun,
   onSubmit,
   onCursorChange,
+  proctoring,
 }) => {
   const { editorSettings } = useApp();
   const onRunRef = useRef(onRun);
   const onSubmitRef = useRef(onSubmit);
+  const proctoringRef = useRef(proctoring);
   onRunRef.current = onRun;
   onSubmitRef.current = onSubmit;
+  proctoringRef.current = proctoring;
 
   return (
     <div className="h-full w-full overflow-hidden bg-white">
@@ -244,6 +260,87 @@ export const MonacoCodeEditor: React.FC<MonacoCodeEditorProps> = ({
           editor.onDidChangeCursorPosition((e) => {
             onCursorChange?.(e.position.lineNumber, e.position.column);
           });
+
+          // Exam proctoring hooks inside Monaco (never interferes with normal practice or Tab/Undo/Redo)
+          editor.onKeyDown((e) => {
+            const cfg = proctoringRef.current;
+            if (!cfg?.enabled) return;
+            const mod = e.ctrlKey || e.metaKey;
+            const keyCode = e.keyCode;
+
+            if (mod && keyCode === monaco.KeyCode.KeyC && cfg.blockCopy) {
+              e.preventDefault();
+              e.stopPropagation();
+              cfg.onViolation?.('COPY_ATTEMPT', 'editor_shortcut_copy');
+            } else if (mod && keyCode === monaco.KeyCode.KeyV && cfg.blockPaste) {
+              e.preventDefault();
+              e.stopPropagation();
+              cfg.onViolation?.('PASTE_ATTEMPT', 'editor_shortcut_paste');
+            } else if (mod && keyCode === monaco.KeyCode.KeyX && (cfg.blockCut ?? cfg.blockShortcuts)) {
+              e.preventDefault();
+              e.stopPropagation();
+              cfg.onViolation?.('CUT_ATTEMPT', 'editor_shortcut_cut');
+            } else if (
+              cfg.blockShortcuts &&
+              (keyCode === monaco.KeyCode.F12 ||
+                (mod && e.shiftKey && keyCode === monaco.KeyCode.KeyI))
+            ) {
+              e.preventDefault();
+              e.stopPropagation();
+              cfg.onViolation?.(
+                'RESTRICTED_SHORTCUT',
+                keyCode === monaco.KeyCode.F12 ? 'F12' : 'Ctrl+Shift+I'
+              );
+            }
+          });
+
+          const domNode = editor.getDomNode();
+          if (domNode) {
+            domNode.addEventListener(
+              'copy',
+              (ev) => {
+                const cfg = proctoringRef.current;
+                if (!cfg?.enabled || !cfg.blockCopy) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                cfg.onViolation?.('COPY_ATTEMPT', 'editor_clipboard_copy');
+              },
+              true
+            );
+            domNode.addEventListener(
+              'paste',
+              (ev) => {
+                const cfg = proctoringRef.current;
+                if (!cfg?.enabled || !cfg.blockPaste) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                cfg.onViolation?.('PASTE_ATTEMPT', 'editor_clipboard_paste');
+              },
+              true
+            );
+            domNode.addEventListener(
+              'cut',
+              (ev) => {
+                const cfg = proctoringRef.current;
+                if (!cfg?.enabled || !(cfg.blockCut ?? cfg.blockShortcuts)) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                cfg.onViolation?.('CUT_ATTEMPT', 'editor_clipboard_cut');
+              },
+              true
+            );
+            domNode.addEventListener(
+              'contextmenu',
+              (ev) => {
+                const cfg = proctoringRef.current;
+                if (!cfg?.enabled) return;
+                if (cfg.blockCopy || cfg.blockPaste) {
+                  ev.preventDefault();
+                }
+              },
+              true
+            );
+          }
         }}
         loading={
           <div className="p-4">
@@ -252,6 +349,7 @@ export const MonacoCodeEditor: React.FC<MonacoCodeEditorProps> = ({
         }
         options={{
           readOnly,
+          contextmenu: proctoring?.enabled && (proctoring.blockCopy || proctoring.blockPaste) ? false : true,
           fontSize: editorSettings.fontSize,
           tabSize: editorSettings.tabSize,
           wordWrap: editorSettings.wordWrap ? 'on' : 'off',

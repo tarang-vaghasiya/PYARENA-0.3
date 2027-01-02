@@ -272,6 +272,52 @@ async def submit_or_run_code(
     if not question:
         raise HTTPException(status_code=404, detail="Coding question not found.")
 
+    exam_session: dict[str, Any] | None = None
+    if payload.examSessionId or payload.examId:
+        if payload.examSessionId:
+            exam_session = await db.exam_sessions.find_one(
+                {"id": payload.examSessionId}, {"_id": 0}
+            )
+        elif payload.examId:
+            exam_session = await db.exam_sessions.find_one(
+                {"studentId": current_user["id"], "examId": payload.examId}, {"_id": 0}
+            )
+        if not exam_session:
+            raise HTTPException(
+                status_code=404, detail="Examination session not found."
+            )
+        if exam_session.get("studentId") != current_user["id"]:
+            raise HTTPException(
+                status_code=403, detail="Unauthorized examination session."
+            )
+        if exam_session.get("status") == "TERMINATED":
+            raise HTTPException(
+                status_code=403,
+                detail="Examination has been terminated. Submissions are disabled.",
+            )
+        if exam_session.get("status") == "SUBMITTED":
+            raise HTTPException(
+                status_code=403,
+                detail="Examination has already been submitted.",
+            )
+        if exam_session.get("status") != "IN_PROGRESS":
+            raise HTTPException(
+                status_code=403, detail="Examination session is not active."
+            )
+
+        from .exams import compute_remaining_seconds
+
+        exam_doc = await db.exams.find_one({"id": exam_session["examId"]}, {"_id": 0})
+        if exam_doc and compute_remaining_seconds(exam_session, exam_doc) <= 0:
+            await db.exam_sessions.update_one(
+                {"id": exam_session["id"]},
+                {"$set": {"status": "SUBMITTED", "submittedAt": now_iso()}},
+            )
+            raise HTTPException(
+                status_code=403,
+                detail="Examination time has expired. No further submissions are accepted.",
+            )
+
     test_cases = question.get("testCases", [])
     total_cases = max(1, len(test_cases))
     timeout = httpx.Timeout(20.0, connect=8.0)
@@ -465,8 +511,26 @@ async def submit_or_run_code(
         "submittedAt": now_iso(),
         "code": payload.code,
         "isDemoSimulated": any_unavailable,
+        "examId": exam_session["examId"] if exam_session else payload.examId,
+        "examSessionId": exam_session["id"] if exam_session else None,
     }
     await db.submissions.insert_one({**submission_doc})
+
+    if exam_session is not None:
+        # Re-check session is still active right before updating exam session progress
+        still_active = await db.exam_sessions.find_one(
+            {"id": exam_session["id"], "status": "IN_PROGRESS"}, {"_id": 0, "id": 1}
+        )
+        if still_active:
+            session_update: dict[str, Any] = {
+                "$set": {
+                    "latestSubmissionId": submission_doc["id"],
+                    "lastActivityAt": now_iso(),
+                }
+            }
+            if final_status == "Accepted":
+                session_update["$addToSet"] = {"solvedQuestionIds": question["id"]}
+            await db.exam_sessions.update_one({"id": exam_session["id"]}, session_update)
 
     newly_solved = False
     points_earned = 0

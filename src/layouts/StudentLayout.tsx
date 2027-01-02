@@ -5,6 +5,7 @@ import {
   FileCheck2,
   LayoutDashboard,
   Settings,
+  ShieldCheck,
   UserCircle2,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
@@ -29,6 +30,11 @@ const STUDENT_NAV: NavItem[] = [
     label: 'Problems',
     to: '/student/problems',
     icon: <Code2 className="w-4 h-4" />,
+  },
+  {
+    label: 'Exams',
+    to: '/student/exams',
+    icon: <ShieldCheck className="w-4 h-4" />,
   },
   {
     label: 'Submissions',

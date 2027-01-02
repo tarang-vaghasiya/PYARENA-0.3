@@ -7,6 +7,15 @@ DifficultyType = Literal["Easy", "Medium", "Hard"]
 QuestionStatusType = Literal["Published", "Archived"]
 LanguageType = Literal["Python", "JavaScript", "C", "C++"]
 RecordStatusType = Literal["Active", "Inactive"]
+ExamStatusType = Literal["Draft", "Published", "Closed"]
+ViolationType = Literal[
+    "TAB_SWITCH",
+    "WINDOW_BLUR",
+    "COPY_ATTEMPT",
+    "PASTE_ATTEMPT",
+    "CUT_ATTEMPT",
+    "RESTRICTED_SHORTCUT",
+]
 
 
 class RegisterRequest(BaseModel):
@@ -175,3 +184,55 @@ class SubmissionCreate(BaseModel):
     code: str
     mode: Literal["run", "submit"] = "submit"
     customInput: Optional[str] = None
+    examId: Optional[str] = None
+    examSessionId: Optional[str] = None
+
+
+class ExamCreate(BaseModel):
+    title: str = Field(..., min_length=3, max_length=160)
+    description: str = Field(default="", max_length=1000)
+    questionIds: list[str] = Field(..., min_length=1, max_length=30)
+    durationMinutes: int = Field(default=60, ge=5, le=300)
+    status: ExamStatusType = "Published"
+
+
+class ExamUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=3, max_length=160)
+    description: Optional[str] = Field(default=None, max_length=1000)
+    questionIds: Optional[list[str]] = Field(default=None, min_length=1, max_length=30)
+    durationMinutes: Optional[int] = Field(default=None, ge=5, le=300)
+    status: Optional[ExamStatusType] = None
+
+
+class ExamSettingsUpdate(BaseModel):
+    antiCheatingEnabled: Optional[bool] = None
+    tabSwitchDetection: Optional[bool] = None
+    windowFocusDetection: Optional[bool] = None
+    copyDetection: Optional[bool] = None
+    pasteDetection: Optional[bool] = None
+    shortcutDetection: Optional[bool] = None
+    maxViolations: Optional[int] = Field(default=None, ge=1, le=20)
+    warningBeforeTermination: Optional[bool] = None
+    autoTerminate: Optional[bool] = None
+    allowResume: Optional[bool] = None
+
+
+class ViolationReportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    violationType: ViolationType
+    questionId: Optional[str] = Field(default=None, max_length=80)
+    eventId: str = Field(..., min_length=4, max_length=120)
+    metadata: Optional[dict[str, str | int | bool]] = None
+
+
+class TerminateSessionRequest(BaseModel):
+    reason: str = Field(
+        default="Terminated by instructor.",
+        min_length=3,
+        max_length=300,
+    )
+
+
+class ResumeSessionRequest(BaseModel):
+    resetViolations: bool = True

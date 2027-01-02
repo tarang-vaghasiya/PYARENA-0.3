@@ -15,13 +15,18 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) =
     normalized === 'published' ||
     normalized === 'accepted' ||
     normalized === 'executed' ||
-    normalized === 'solved'
+    normalized === 'solved' ||
+    normalized === 'submitted' ||
+    normalized === 'in_progress'
   ) {
     colorClass = 'bg-[#8EE3C3] text-black';
   } else if (
     normalized === 'time limit exceeded' ||
     normalized === 'archived' ||
+    normalized === 'draft' ||
     normalized === 'pending' ||
+    normalized === 'warning' ||
+    normalized === 'final_warning' ||
     normalized === 'attention'
   ) {
     colorClass = 'bg-[#FFD13B] text-black';
@@ -31,10 +36,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) =
     normalized === 'compilation error' ||
     normalized === 'memory limit exceeded' ||
     normalized === 'execution error' ||
+    normalized === 'terminated' ||
+    normalized === 'closed' ||
     normalized === 'inactive'
   ) {
     colorClass = 'bg-[#FFA033] text-black';
-  } else if (normalized === 'unsolved' || normalized === 'demo') {
+  } else if (normalized === 'unsolved' || normalized === 'demo' || normalized === 'logged') {
     colorClass = 'bg-[#C8B6F0] text-black';
   }
 

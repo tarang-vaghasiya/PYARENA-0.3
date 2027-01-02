@@ -183,3 +183,102 @@ export interface EditorSettings {
   minimap: boolean;
   theme?: 'vs' | 'vs-dark';
 }
+
+export type ExamStatus = 'Draft' | 'Published' | 'Closed';
+
+export type ExamSessionStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED' | 'TERMINATED' | 'INTERRUPTED';
+
+export type ViolationType =
+  | 'TAB_SWITCH'
+  | 'WINDOW_BLUR'
+  | 'COPY_ATTEMPT'
+  | 'PASTE_ATTEMPT'
+  | 'CUT_ATTEMPT'
+  | 'RESTRICTED_SHORTCUT';
+
+export interface ExamSettings {
+  id: string;
+  examId: string;
+  antiCheatingEnabled: boolean;
+  tabSwitchDetection: boolean;
+  windowFocusDetection: boolean;
+  copyDetection: boolean;
+  pasteDetection: boolean;
+  shortcutDetection: boolean;
+  maxViolations: number;
+  warningBeforeTermination: boolean;
+  autoTerminate: boolean;
+  allowResume: boolean;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface ExamSession {
+  id: string;
+  studentId: string;
+  studentName: string;
+  studentEmail?: string;
+  studentGrNumber?: string;
+  examId: string;
+  status: ExamSessionStatus;
+  violationCount: number;
+  startedAt: string;
+  terminatedAt?: string | null;
+  submittedAt?: string | null;
+  terminationReason?: string | null;
+  lastActivityAt?: string;
+  resumeAuthorizedBy?: string | null;
+  resumeAuthorizedAt?: string | null;
+  solvedQuestionIds?: string[];
+  latestSubmissionId?: string | null;
+  remainingSeconds?: number;
+}
+
+export interface Exam {
+  id: string;
+  title: string;
+  description: string;
+  questionIds: string[];
+  durationMinutes: number;
+  status: ExamStatus;
+  createdById: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt?: string;
+  settings: ExamSettings;
+  mySession?: ExamSession | null;
+}
+
+export interface ExamViolation {
+  id: string;
+  sessionId: string;
+  studentId: string;
+  studentName: string;
+  examId: string;
+  questionId?: string | null;
+  violationType: ViolationType;
+  timestamp: string;
+  violationCount: number;
+  status: 'WARNING' | 'FINAL_WARNING' | 'TERMINATED' | 'LOGGED';
+  eventId: string;
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export interface ExamMonitoringRow {
+  sessionId: string;
+  studentId: string;
+  studentName: string;
+  studentEmail: string;
+  studentGrNumber: string;
+  examId: string;
+  examName: string;
+  sessionStatus: ExamSessionStatus;
+  totalViolations: number;
+  violationTypes: ViolationType[];
+  lastViolationTime: string | null;
+  submissionStatus: string;
+  submissionsCount: number;
+  terminationReason: string | null;
+  startedAt: string;
+  terminatedAt: string | null;
+}

@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   PlusSquare,
   Settings,
+  ShieldAlert,
   UsersRound,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
@@ -42,6 +43,11 @@ const FACULTY_NAV: NavItem[] = [
     label: 'Student Groups',
     to: '/faculty/groups',
     icon: <UsersRound className="w-4 h-4" />,
+  },
+  {
+    label: 'Exams & Proctoring',
+    to: '/faculty/exams',
+    icon: <ShieldAlert className="w-4 h-4" />,
   },
   {
     label: 'Submissions',

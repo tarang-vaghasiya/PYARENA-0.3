@@ -78,6 +78,17 @@ async def ensure_indexes() -> None:
     await db.student_groups.create_index("id", unique=True)
     await db.submissions.create_index("id", unique=True)
     await db.activity_logs.create_index("id", unique=True)
+    await db.exams.create_index("id", unique=True)
+    await db.exam_settings.create_index("examId", unique=True)
+    await db.exam_sessions.create_index("id", unique=True)
+    await db.exam_sessions.create_index(
+        [("studentId", 1), ("examId", 1)], unique=True
+    )
+    await db.exam_violations.create_index("id", unique=True)
+    await db.exam_violations.create_index(
+        [("sessionId", 1), ("eventId", 1)], unique=True
+    )
+    await db.exam_violations.create_index([("examId", 1), ("timestamp", -1)])
 
 
 async def record_activity(
@@ -171,3 +182,47 @@ async def seed_initial_data() -> None:
             questions_data = json.loads(seed_path.read_text(encoding="utf-8"))
             if isinstance(questions_data, list) and questions_data:
                 await db.questions.insert_many(questions_data)
+
+    exam_count = await db.exams.count_documents({})
+    if exam_count == 0:
+        sample_qs = (
+            await db.questions.find({"status": "Published"}, {"_id": 0, "id": 1})
+            .sort("number", 1)
+            .limit(3)
+            .to_list(length=3)
+        )
+        question_ids = [q["id"] for q in sample_qs]
+        if question_ids:
+            exam_id = "exam-midterm-01"
+            await db.exams.insert_one(
+                {
+                    "id": exam_id,
+                    "title": "Python Fundamentals Assessment",
+                    "description": "Proctored coding examination covering arrays, strings, and algorithmic problem solving.",
+                    "questionIds": question_ids,
+                    "durationMinutes": 45,
+                    "status": "Published",
+                    "createdById": "fac-01",
+                    "createdByName": "Dr. Kavita Deshpande",
+                    "createdAt": today_date(),
+                    "updatedAt": now_iso(),
+                }
+            )
+            await db.exam_settings.insert_one(
+                {
+                    "id": f"es-{exam_id}",
+                    "examId": exam_id,
+                    "antiCheatingEnabled": True,
+                    "tabSwitchDetection": True,
+                    "windowFocusDetection": True,
+                    "copyDetection": True,
+                    "pasteDetection": True,
+                    "shortcutDetection": True,
+                    "maxViolations": 3,
+                    "warningBeforeTermination": True,
+                    "autoTerminate": True,
+                    "allowResume": False,
+                    "updatedAt": now_iso(),
+                    "updatedBy": "Dr. Kavita Deshpande",
+                }
+            )

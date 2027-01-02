@@ -13,6 +13,8 @@ import type {
   AuthUser,
   CodingQuestion,
   EditorSettings,
+  Exam,
+  ExamSettings,
   FacultyMember,
   Language,
   Role,
@@ -91,12 +93,40 @@ interface AppContextValue {
     language: Language;
     code: string;
     customInput?: string;
+    examId?: string;
+    examSessionId?: string;
   }) => Promise<RunCodeResponse>;
   submitCode: (payload: {
     question: CodingQuestion;
     language: Language;
     code: string;
+    examId?: string;
+    examSessionId?: string;
   }) => Promise<SubmitCodeResponse>;
+
+  exams: Exam[];
+  createExam: (payload: {
+    title: string;
+    description: string;
+    questionIds: string[];
+    durationMinutes: number;
+    status: Exam['status'];
+  }) => Promise<Exam>;
+  updateExam: (
+    examId: string,
+    payload: Partial<{
+      title: string;
+      description: string;
+      questionIds: string[];
+      durationMinutes: number;
+      status: Exam['status'];
+    }>
+  ) => Promise<Exam>;
+  deleteExam: (examId: string) => Promise<void>;
+  updateExamSettings: (
+    examId: string,
+    payload: Partial<ExamSettings>
+  ) => Promise<ExamSettings>;
 
   solvedQuestionIds: Set<string>;
   activityLogs: ActivityLog[];
@@ -177,6 +207,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [faculty, setFaculty] = useState<FacultyMember[]>([]);
   const [questions, setQuestions] = useState<CodingQuestion[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [exams, setExams] = useState<Exam[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [solvedIds, setSolvedIds] = useState<string[]>([]);
   const [editorSettings, setEditorSettings] = useState<EditorSettings>(loadEditorSettings);
@@ -190,6 +221,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setQuestions([]);
     setStudentGroups([]);
     setSubmissions([]);
+    setExams([]);
     setActivityLogs([]);
     setSolvedIds([]);
     setApiError(null);
@@ -206,6 +238,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setQuestions(data.questions);
       setStudentGroups(data.studentGroups);
       setSubmissions(data.submissions);
+      setExams(data.exams ?? []);
       setActivityLogs(data.activityLogs);
       setSolvedIds(data.solvedQuestionIds);
     } catch (err) {
@@ -466,19 +499,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     language,
     code,
     customInput,
+    examId,
+    examSessionId,
   }) => {
-    return api.runCode({ questionId, language, code, customInput });
+    return api.runCode({
+      questionId,
+      language,
+      code,
+      customInput,
+      examId,
+      examSessionId,
+    });
   };
 
   const submitCode: AppContextValue['submitCode'] = async ({
     question,
     language,
     code,
+    examId,
+    examSessionId,
   }) => {
     const res = await api.submitCode({
       questionId: question.id,
       language,
       code,
+      examId,
+      examSessionId,
     });
     setSubmissions((prev) => [res.submission, ...prev]);
     if (res.newlySolved) {
@@ -488,6 +534,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await loadBootstrap();
     }
     return res;
+  };
+
+  const createExam: AppContextValue['createExam'] = async (payload) => {
+    const created = await api.createExam(payload);
+    setExams((prev) => [created, ...prev]);
+    return created;
+  };
+
+  const updateExam: AppContextValue['updateExam'] = async (examId, payload) => {
+    const updated = await api.updateExam(examId, payload);
+    setExams((prev) => prev.map((e) => (e.id === examId ? updated : e)));
+    return updated;
+  };
+
+  const deleteExam: AppContextValue['deleteExam'] = async (examId) => {
+    await api.deleteExam(examId);
+    setExams((prev) => prev.filter((e) => e.id !== examId));
+  };
+
+  const updateExamSettings: AppContextValue['updateExamSettings'] = async (
+    examId,
+    payload
+  ) => {
+    const updated = await api.updateExamSettings(examId, payload);
+    setExams((prev) =>
+      prev.map((e) => (e.id === examId ? { ...e, settings: updated } : e))
+    );
+    return updated;
   };
 
   const updateEditorSettings = (updates: Partial<EditorSettings>) => {
@@ -547,6 +621,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     submissions,
     runCode,
     submitCode,
+    exams,
+    createExam,
+    updateExam,
+    deleteExam,
+    updateExamSettings,
     solvedQuestionIds,
     activityLogs,
     editorSettings,

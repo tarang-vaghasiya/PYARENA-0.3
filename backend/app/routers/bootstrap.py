@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from ..database import get_db
 from ..security import get_current_user, require_roles
 from .faculty import serialize_faculty
+from .exams import list_exams
 from .questions import serialize_question
 from .students import serialize_student
 
@@ -69,6 +70,8 @@ async def get_bootstrap_data(current_user: dict[str, Any] = Depends(get_current_
         for a in admin_docs
     ]
 
+    exams_list = await list_exams(current_user)
+
     unlocked_set = set(current_user.get("unlockedHints", []))
     return {
         "students": [serialize_student(s, include_email=is_staff) for s in students_docs],
@@ -83,6 +86,7 @@ async def get_bootstrap_data(current_user: dict[str, Any] = Depends(get_current_
         "activityLogs": logs_docs,
         "solvedQuestionIds": current_user.get("solvedQuestionIds", []),
         "unlockedHints": current_user.get("unlockedHints", []),
+        "exams": exams_list,
     }
 
 

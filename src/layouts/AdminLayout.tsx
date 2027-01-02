@@ -6,6 +6,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Settings,
+  ShieldAlert,
   Users,
   UsersRound,
 } from 'lucide-react';
@@ -45,6 +46,11 @@ const ADMIN_NAV: NavItem[] = [
     label: 'Questions',
     to: '/admin/questions',
     icon: <Code2 className="w-4 h-4" />,
+  },
+  {
+    label: 'Exams & Proctoring',
+    to: '/admin/exams',
+    icon: <ShieldAlert className="w-4 h-4" />,
   },
   {
     label: 'Submissions',

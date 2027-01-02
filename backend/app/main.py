@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .database import close_mongo_connection, connect_to_mongo, get_db
-from .routers import auth, bootstrap, faculty, faculty_dashboard, groups, questions, students, submissions
+from .routers import auth, bootstrap, exams, faculty, faculty_dashboard, groups, questions, students, submissions
 
 
 @asynccontextmanager
@@ -46,6 +46,7 @@ app.include_router(faculty_dashboard.router, prefix="/api")
 app.include_router(questions.router, prefix="/api")
 app.include_router(groups.router, prefix="/api")
 app.include_router(submissions.router, prefix="/api")
+app.include_router(exams.router, prefix="/api")
 
 
 @app.get("/api/health")

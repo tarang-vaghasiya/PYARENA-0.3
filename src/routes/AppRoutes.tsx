@@ -4,6 +4,7 @@ import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { RoleSelection } from '../pages/RoleSelection';
 import { AdminActivityLogs } from '../pages/admin/AdminActivityLogs';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
+import { AdminExams } from '../pages/admin/AdminExams';
 import { AdminFaculty } from '../pages/admin/AdminFaculty';
 import { AdminGroups } from '../pages/admin/AdminGroups';
 import { AdminQuestions } from '../pages/admin/AdminQuestions';
@@ -13,6 +14,7 @@ import { AdminSubmissions } from '../pages/admin/AdminSubmissions';
 import { FacultyAnalytics } from '../pages/faculty/FacultyAnalytics';
 import { FacultyAssignments } from '../pages/faculty/FacultyAssignments';
 import { FacultyDashboard } from '../pages/faculty/FacultyDashboard';
+import { FacultyExams } from '../pages/faculty/FacultyExams';
 import { FacultyGroups } from '../pages/faculty/FacultyGroups';
 import { FacultyQuestionForm } from '../pages/faculty/FacultyQuestionForm';
 import { FacultyQuestions } from '../pages/faculty/FacultyQuestions';
@@ -20,6 +22,8 @@ import { FacultySettings } from '../pages/faculty/FacultySettings';
 import { FacultyStudents } from '../pages/faculty/FacultyStudents';
 import { FacultySubmissions } from '../pages/faculty/FacultySubmissions';
 import { StudentDashboard } from '../pages/student/StudentDashboard';
+import { StudentExamWorkspace } from '../pages/student/StudentExamWorkspace';
+import { StudentExams } from '../pages/student/StudentExams';
 import { StudentProblemWorkspace } from '../pages/student/StudentProblemWorkspace';
 import { StudentProblems } from '../pages/student/StudentProblems';
 import { StudentProfile } from '../pages/student/StudentProfile';
@@ -79,6 +83,14 @@ export const AppRoutes: React.FC = () => {
         element={
           <ProtectedRoute allowedRoles={['admin']}>
             <AdminQuestions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/exams"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminExams />
           </ProtectedRoute>
         }
       />
@@ -157,6 +169,14 @@ export const AppRoutes: React.FC = () => {
         }
       />
       <Route
+        path="/faculty/exams"
+        element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyExams />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/faculty/submissions"
         element={
           <ProtectedRoute allowedRoles={['faculty']}>
@@ -227,6 +247,22 @@ export const AppRoutes: React.FC = () => {
         element={
           <ProtectedRoute allowedRoles={['student']}>
             <StudentProblemWorkspace />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/exams"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentExams />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/exams/:examId"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentExamWorkspace />
           </ProtectedRoute>
         }
       />
