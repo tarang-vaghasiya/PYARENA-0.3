@@ -44,6 +44,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         <main className={fullBleed ? 'flex-1 min-w-0' : 'flex-1 p-4 sm:p-6 lg:p-8 min-w-0'}>
           <div className={fullBleed ? 'h-full' : 'mx-auto max-w-7xl'}>{children}</div>
         </main>
+        {!fullBleed && (
+          <footer className="border-t-2 border-black bg-white/80 px-4 py-3 sm:px-6 text-center text-xs font-bold text-black/70">
+            Created by Team Chakaravyuh
+          </footer>
+        )}
       </div>
     </div>
   );

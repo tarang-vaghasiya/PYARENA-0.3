@@ -116,7 +116,7 @@ export const RoleSelection: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FFF9E8] text-black flex flex-col justify-between">
       {/* Top Header */}
-      <header className="border-b-2 border-black bg-white/85">
+      <header className="sticky top-0 z-30 border-b-2 border-black bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <PyArenaLogo size="md" showTagline />
           <div className="hidden sm:inline-flex items-center gap-2 rounded-full border-2 border-black bg-[#8EE3C3] px-3.5 py-1 text-xs font-extrabold tracking-wide neo-shadow-sm">
@@ -429,6 +429,7 @@ export const RoleSelection: React.FC = () => {
       <footer className="border-t-2 border-black bg-white py-4">
         <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-2 px-4 sm:px-6 text-xs font-bold text-black/70">
           <span>PyArena. — CODE • PRACTICE • COMPETE</span>
+          <span>Created by Team Chakaravyuh</span>
           <span>Multi-Language College Coding Platform</span>
         </div>
       </footer>

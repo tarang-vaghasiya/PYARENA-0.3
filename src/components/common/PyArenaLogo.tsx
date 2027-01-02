@@ -1,4 +1,5 @@
 import React from 'react';
+import pyarenaLogo from '../../assets/pyarena-logo.jpg';
 import { cn } from '../../utils/helpers';
 
 interface PyArenaLogoProps {
@@ -32,34 +33,19 @@ export const PyArenaLogo: React.FC<PyArenaLogoProps> = ({
 
   return (
     <div className={cn('inline-flex items-center gap-3 select-none', className)}>
-      {/* Stylized Bold Orange P with Black Outline */}
+      {/* PyArena Logo */}
       <div
         className={cn(
-          'relative flex items-center justify-center rounded-xl border-2 border-black bg-[#FFA033] font-display font-extrabold text-black neo-shadow-sm shrink-0',
+          'relative flex items-center justify-center rounded-xl border-2 border-black bg-[#FEF8E2] overflow-hidden neo-shadow-sm shrink-0',
           iconSizes[size]
         )}
         aria-hidden="true"
       >
-        <svg
-          viewBox="0 0 36 36"
-          className="w-[70%] h-[70%]"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M9 30V6H20.5C25.5 6 28.5 8.8 28.5 13.5C28.5 18.2 25.5 21 20.5 21H14.5V30H9Z"
-            fill="#FFF9E8"
-            stroke="#000000"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M14.5 11.2V16H19.8C21.8 16 23 15 23 13.6C23 12.2 21.8 11.2 19.8 11.2H14.5Z"
-            fill="#FFA033"
-            stroke="#000000"
-            strokeWidth="2"
-          />
-        </svg>
+        <img
+          src={pyarenaLogo}
+          alt="PyArena Logo"
+          className="w-full h-full object-contain"
+        />
       </div>
 
       <div className="flex flex-col leading-none">
