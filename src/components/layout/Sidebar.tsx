@@ -67,7 +67,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        <nav className="px-3 py-1.5 space-y-1" aria-label="Sidebar Navigation">
+        <nav className="px-3 py-1 space-y-0.5" aria-label="Sidebar Navigation">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -76,7 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onCloseMobile}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-sm font-bold transition-all',
+                  'flex items-center gap-2.5 rounded-xl border-2 px-3 py-1.5 text-[13px] font-bold transition-all',
                   isActive
                     ? 'border-black bg-[#FFA033] text-black neo-shadow-sm'
                     : 'border-transparent text-black/80 hover:border-black hover:bg-[#FFF9E8] hover:text-black'
