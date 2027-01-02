@@ -212,12 +212,44 @@ export const StudentExamWorkspace: React.FC = () => {
   }, []);
 
   const isSessionActive = session?.status === 'IN_PROGRESS';
+  const effectiveProctoringEnabled = Boolean(
+    isSessionActive &&
+      (session?.proctoringEnabled === false
+        ? false
+        : settings?.antiCheatingEnabled || session?.selfProctoringOptIn)
+  );
+
+  const handleToggleSelfProtection = async () => {
+    if (!session || !isSessionActive) return;
+    if (settings?.antiCheatingEnabled && effectiveProctoringEnabled) return;
+    try {
+      const res = await api.toggleSessionProtection(
+        session.id,
+        !effectiveProctoringEnabled
+      );
+      setSession(res.session);
+      setWarningBanner({
+        level: 'WARNING',
+        message: res.session.proctoringEnabled
+          ? 'Protection turned ON for your examination session.'
+          : 'Protection turned OFF for your session.',
+      });
+    } catch (err) {
+      setWarningBanner({
+        level: 'WARNING',
+        message:
+          err instanceof Error ? err.message : 'Unable to change protection state.',
+      });
+    }
+  };
 
   const { emitViolation } = useExamProctoring({
-    enabled: Boolean(isSessionActive && settings?.antiCheatingEnabled),
+    enabled: effectiveProctoringEnabled,
     sessionId: session?.id ?? null,
     questionId: activeQuestion?.id,
-    settings,
+    settings: settings
+      ? { ...settings, antiCheatingEnabled: effectiveProctoringEnabled }
+      : null,
     onViolationResult: handleViolationResult,
     onNetworkWarning: (msg) =>
       setWarningBanner({
@@ -513,15 +545,30 @@ export const StudentExamWorkspace: React.FC = () => {
       {/* Examination Status Indicator Strip */}
       <div className="border-b-2 border-black bg-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          {settings?.antiCheatingEnabled ? (
+          {effectiveProctoringEnabled ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#FFD13B] px-3 py-0.5 text-xs font-extrabold">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Proctoring Active
+              Protection: ON
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#FFF9E8] px-3 py-0.5 text-xs font-extrabold">
-              Proctoring Disabled
+              Protection: OFF
             </span>
+          )}
+
+          {!settings?.antiCheatingEnabled && isSessionActive && (
+            <button
+              type="button"
+              onClick={() => void handleToggleSelfProtection()}
+              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black px-3 py-0.5 text-xs font-extrabold cursor-pointer ${
+                effectiveProctoringEnabled
+                  ? 'bg-[#8EE3C3] hover:bg-[#FFD13B]'
+                  : 'bg-white hover:bg-[#8EE3C3]'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {effectiveProctoringEnabled ? 'Turn Off Protection' : 'Start Protection'}
+            </button>
           )}
 
           <span
@@ -728,7 +775,7 @@ export const StudentExamWorkspace: React.FC = () => {
               onRun={() => void handleRunCode()}
               onSubmit={() => void handleSubmitCode()}
               proctoring={{
-                enabled: Boolean(isSessionActive && settings?.antiCheatingEnabled),
+                enabled: effectiveProctoringEnabled,
                 blockCopy: Boolean(settings?.copyDetection),
                 blockPaste: Boolean(settings?.pasteDetection),
                 blockCut: Boolean(settings?.shortcutDetection),

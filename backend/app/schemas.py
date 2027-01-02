@@ -236,3 +236,7 @@ class TerminateSessionRequest(BaseModel):
 
 class ResumeSessionRequest(BaseModel):
     resetViolations: bool = True
+
+
+class SessionProtectionRequest(BaseModel):
+    enabled: bool

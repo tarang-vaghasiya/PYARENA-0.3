@@ -404,4 +404,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ resetViolations }),
     }),
+
+  toggleSessionProtection: (sessionId: string, enabled: boolean) =>
+    request<{ session: ExamSession }>(`/exam-sessions/${sessionId}/protection`, {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
+    }),
 };

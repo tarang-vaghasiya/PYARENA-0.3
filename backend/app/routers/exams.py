@@ -10,6 +10,7 @@ from ..schemas import (
     ExamSettingsUpdate,
     ExamUpdate,
     ResumeSessionRequest,
+    SessionProtectionRequest,
     TerminateSessionRequest,
     ViolationReportRequest,
 )
@@ -252,6 +253,11 @@ async def update_exam_settings(
     updates["updatedBy"] = current_user["name"]
 
     await db.exam_settings.update_one({"examId": exam_id}, {"$set": updates})
+    if "antiCheatingEnabled" in updates:
+        await db.exam_sessions.update_many(
+            {"examId": exam_id},
+            {"$set": {"proctoringEnabled": bool(updates["antiCheatingEnabled"])}},
+        )
     updated = await db.exam_settings.find_one({"examId": exam_id}, {"_id": 0})
 
     await record_activity(
@@ -352,6 +358,7 @@ async def start_or_resume_exam_session(
         "resumeAuthorizedAt": None,
         "solvedQuestionIds": [],
         "latestSubmissionId": None,
+        "proctoringEnabled": settings_doc.get("antiCheatingEnabled", True),
     }
     try:
         await db.exam_sessions.insert_one({**session_doc})
@@ -452,7 +459,16 @@ async def record_exam_violation(
         raise HTTPException(status_code=404, detail="Examination not found.")
 
     settings_doc = await get_or_create_settings(db, exam["id"])
-    if not settings_doc.get("antiCheatingEnabled", True):
+    student_self_opted = bool(session.get("selfProctoringOptIn", False))
+    session_proctoring_override = session.get("proctoringEnabled")
+    if session_proctoring_override is False:
+        proctoring_active = False
+    elif settings_doc.get("antiCheatingEnabled", True):
+        proctoring_active = True
+    else:
+        proctoring_active = student_self_opted
+
+    if not proctoring_active:
         return {
             "recorded": False,
             "ignored": True,
@@ -734,6 +750,7 @@ async def get_exam_monitoring(
                 "submissionStatus": submission_status,
                 "submissionsCount": len(student_subs),
                 "terminationReason": sess.get("terminationReason"),
+                "proctoringEnabled": sess.get("proctoringEnabled", settings_doc.get("antiCheatingEnabled", True)),
                 "startedAt": sess.get("startedAt"),
                 "terminatedAt": sess.get("terminatedAt"),
             }
@@ -829,5 +846,51 @@ async def resume_exam_session(
         f"Authorized exam resume for {session.get('studentName')}",
         exam["title"],
         "system",
+    )
+    return {"session": updated}
+
+
+@router.post("/exam-sessions/{session_id}/protection")
+async def toggle_session_protection(
+    session_id: str,
+    payload: SessionProtectionRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+):
+    db = get_db()
+    session = await db.exam_sessions.find_one({"id": session_id}, {"_id": 0})
+    if not session:
+        raise HTTPException(status_code=404, detail="Examination session not found.")
+
+    exam = await db.exams.find_one({"id": session["examId"]}, {"_id": 0})
+    if not exam:
+        raise HTTPException(status_code=404, detail="Examination not found.")
+
+    role = current_user.get("role")
+    if role == "student":
+        if session.get("studentId") != current_user["id"]:
+            raise HTTPException(status_code=403, detail="Unauthorized session access.")
+        settings_doc = await get_or_create_settings(db, exam["id"])
+        if settings_doc.get("antiCheatingEnabled", True) and not payload.enabled:
+            raise HTTPException(
+                status_code=403,
+                detail="Mandatory exam protection is enabled by your teacher and cannot be turned off.",
+            )
+        update_fields = {
+            "proctoringEnabled": payload.enabled,
+            "selfProctoringOptIn": payload.enabled,
+            "lastActivityAt": now_iso(),
+        }
+    else:
+        verify_exam_ownership(exam, current_user)
+        update_fields = {
+            "proctoringEnabled": payload.enabled,
+            "lastActivityAt": now_iso(),
+        }
+
+    updated = await db.exam_sessions.find_one_and_update(
+        {"id": session_id},
+        {"$set": update_fields},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
     )
     return {"session": updated}

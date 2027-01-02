@@ -47,6 +47,18 @@
         "input": "2\n3 3\n6",
         "expectedOutput": "0 1",
         "isHidden": true
+      },
+      {
+        "id": "tc-1-4",
+        "input": "5\n1 5 3 7 9\n12",
+        "expectedOutput": "1 3",
+        "isHidden": true
+      },
+      {
+        "id": "tc-1-5",
+        "input": "4\n-3 4 3 90\n0",
+        "expectedOutput": "0 2",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -98,6 +110,24 @@
         "id": "tc-2-2",
         "input": "race a car",
         "expectedOutput": "NO"
+      },
+      {
+        "id": "tc-2-3",
+        "input": "Was it a car or a cat I saw?",
+        "expectedOutput": "YES",
+        "isHidden": true
+      },
+      {
+        "id": "tc-2-4",
+        "input": "hello world",
+        "expectedOutput": "NO",
+        "isHidden": true
+      },
+      {
+        "id": "tc-2-5",
+        "input": " ",
+        "expectedOutput": "YES",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -122,7 +152,7 @@
       "Arrays",
       "Dynamic Programming"
     ],
-    "description": "Given an integer array nums, find the contiguous subarray (containing at least one number) which has the largest sum and return its sum using Kadane’s algorithm.",
+    "description": "Given an integer array nums, find the contiguous subarray (containing at least one number) which has the largest sum and return its sum using Kadane\u2019s algorithm.",
     "examples": [
       {
         "input": "nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]",
@@ -146,6 +176,18 @@
         "id": "tc-3-2",
         "input": "1\n5",
         "expectedOutput": "5"
+      },
+      {
+        "id": "tc-3-3",
+        "input": "5\n5 4 -1 7 8",
+        "expectedOutput": "23",
+        "isHidden": true
+      },
+      {
+        "id": "tc-3-4",
+        "input": "4\n-5 -2 -9 -1",
+        "expectedOutput": "-1",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -197,6 +239,24 @@
         "id": "tc-4-2",
         "input": "([)]",
         "expectedOutput": "false"
+      },
+      {
+        "id": "tc-4-3",
+        "input": "{[()()]}",
+        "expectedOutput": "true",
+        "isHidden": true
+      },
+      {
+        "id": "tc-4-4",
+        "input": "(((",
+        "expectedOutput": "false",
+        "isHidden": true
+      },
+      {
+        "id": "tc-4-5",
+        "input": "()",
+        "expectedOutput": "true",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -248,6 +308,24 @@
         "id": "tc-5-2",
         "input": "6\n-1 0 3 5 9 12\n2",
         "expectedOutput": "-1"
+      },
+      {
+        "id": "tc-5-3",
+        "input": "5\n1 3 5 7 9\n1",
+        "expectedOutput": "0",
+        "isHidden": true
+      },
+      {
+        "id": "tc-5-4",
+        "input": "5\n1 3 5 7 9\n9",
+        "expectedOutput": "4",
+        "isHidden": true
+      },
+      {
+        "id": "tc-5-5",
+        "input": "3\n2 4 6\n5",
+        "expectedOutput": "-1",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -299,6 +377,24 @@
         "id": "tc-6-2",
         "input": "0",
         "expectedOutput": "0"
+      },
+      {
+        "id": "tc-6-3",
+        "input": "1",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": "tc-6-4",
+        "input": "15",
+        "expectedOutput": "610",
+        "isHidden": true
+      },
+      {
+        "id": "tc-6-5",
+        "input": "50",
+        "expectedOutput": "586268941",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -346,6 +442,18 @@
         "id": "tc-7-2",
         "input": "0\n\n1\n0",
         "expectedOutput": "0"
+      },
+      {
+        "id": "tc-7-3",
+        "input": "2\n1 5\n3\n2 3 6",
+        "expectedOutput": "1 2 3 5 6",
+        "isHidden": true
+      },
+      {
+        "id": "tc-7-4",
+        "input": "3\n-5 0 2\n2\n-3 4",
+        "expectedOutput": "-5 -3 0 2 4",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -393,6 +501,18 @@
         "id": "tc-8-2",
         "input": "4\n-1 -100 3 99\n2",
         "expectedOutput": "3 99 -1 -100"
+      },
+      {
+        "id": "tc-8-3",
+        "input": "5\n10 20 30 40 50\n7",
+        "expectedOutput": "40 50 10 20 30",
+        "isHidden": true
+      },
+      {
+        "id": "tc-8-4",
+        "input": "3\n1 2 3\n3",
+        "expectedOutput": "1 2 3",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -444,6 +564,18 @@
         "id": "tc-9-2",
         "input": "rat\ncar",
         "expectedOutput": "false"
+      },
+      {
+        "id": "tc-9-3",
+        "input": "listen\nsilent",
+        "expectedOutput": "true",
+        "isHidden": true
+      },
+      {
+        "id": "tc-9-4",
+        "input": "aabb\nabbb",
+        "expectedOutput": "false",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -491,6 +623,18 @@
         "id": "tc-10-2",
         "input": "2\n1 4\n4 5",
         "expectedOutput": "1 5"
+      },
+      {
+        "id": "tc-10-3",
+        "input": "3\n1 4\n0 4\n5 7",
+        "expectedOutput": "0 4\n5 7",
+        "isHidden": true
+      },
+      {
+        "id": "tc-10-4",
+        "input": "3\n6 8\n1 9\n2 4",
+        "expectedOutput": "1 9",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -542,6 +686,24 @@
         "id": "tc-11-2",
         "input": "3",
         "expectedOutput": "3"
+      },
+      {
+        "id": "tc-11-3",
+        "input": "2",
+        "expectedOutput": "2",
+        "isHidden": true
+      },
+      {
+        "id": "tc-11-4",
+        "input": "6",
+        "expectedOutput": "13",
+        "isHidden": true
+      },
+      {
+        "id": "tc-11-5",
+        "input": "10",
+        "expectedOutput": "89",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -590,6 +752,18 @@
         "id": "tc-12-2",
         "input": "1\n2\n3",
         "expectedOutput": "-1"
+      },
+      {
+        "id": "tc-12-3",
+        "input": "3\n1 3 4\n6",
+        "expectedOutput": "2",
+        "isHidden": true
+      },
+      {
+        "id": "tc-12-4",
+        "input": "2\n3 5\n0",
+        "expectedOutput": "0",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -636,6 +810,18 @@
         "id": "tc-13-2",
         "input": "3\n2 1 3",
         "expectedOutput": "1 2 3"
+      },
+      {
+        "id": "tc-13-3",
+        "input": "7\n4 2 6 1 3 5 7",
+        "expectedOutput": "1 2 3 4 5 6 7",
+        "isHidden": true
+      },
+      {
+        "id": "tc-13-4",
+        "input": "1\n9",
+        "expectedOutput": "9",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -682,6 +868,18 @@
         "id": "tc-14-2",
         "input": "1\n1",
         "expectedOutput": "1"
+      },
+      {
+        "id": "tc-14-3",
+        "input": "7\n1 2 3 4 5 -1 6",
+        "expectedOutput": "1\n2 3\n4 5 6",
+        "isHidden": true
+      },
+      {
+        "id": "tc-14-4",
+        "input": "3\n10 20 30",
+        "expectedOutput": "10\n20 30",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -728,6 +926,18 @@
         "id": "tc-15-2",
         "input": "4\n13 7 6 12",
         "expectedOutput": "-1 12 12 -1"
+      },
+      {
+        "id": "tc-15-3",
+        "input": "5\n1 2 3 4 5",
+        "expectedOutput": "2 3 4 5 -1",
+        "isHidden": true
+      },
+      {
+        "id": "tc-15-4",
+        "input": "4\n5 4 3 2",
+        "expectedOutput": "-1 -1 -1 -1",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -752,7 +962,7 @@
       "Linked List",
       "Two Pointers"
     ],
-    "description": "Given n nodes and a 0-based tail connection index pos (-1 if no cycle), determine if the linked list contains a cycle using Floyd’s tortoise and hare strategy.",
+    "description": "Given n nodes and a 0-based tail connection index pos (-1 if no cycle), determine if the linked list contains a cycle using Floyd\u2019s tortoise and hare strategy.",
     "examples": [
       {
         "input": "head = [3, 2, 0, -4], pos = 1",
@@ -774,6 +984,18 @@
         "id": "tc-16-2",
         "input": "2\n1 2\n-1",
         "expectedOutput": "false"
+      },
+      {
+        "id": "tc-16-3",
+        "input": "1\n1\n0",
+        "expectedOutput": "true",
+        "isHidden": true
+      },
+      {
+        "id": "tc-16-4",
+        "input": "3\n1 2 3\n-1",
+        "expectedOutput": "false",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -820,6 +1042,18 @@
         "id": "tc-17-2",
         "input": "abc\ndef",
         "expectedOutput": "0"
+      },
+      {
+        "id": "tc-17-3",
+        "input": "aggtab\ngxtxayb",
+        "expectedOutput": "4",
+        "isHidden": true
+      },
+      {
+        "id": "tc-17-4",
+        "input": "aaaa\naa",
+        "expectedOutput": "2",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -871,6 +1105,24 @@
         "id": "tc-18-2",
         "input": "20",
         "expectedOutput": "8"
+      },
+      {
+        "id": "tc-18-3",
+        "input": "2",
+        "expectedOutput": "0",
+        "isHidden": true
+      },
+      {
+        "id": "tc-18-4",
+        "input": "30",
+        "expectedOutput": "10",
+        "isHidden": true
+      },
+      {
+        "id": "tc-18-5",
+        "input": "100",
+        "expectedOutput": "25",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -917,6 +1169,18 @@
         "id": "tc-19-2",
         "input": "9\n3 2 3 1 2 4 5 5 6\n4",
         "expectedOutput": "4"
+      },
+      {
+        "id": "tc-19-3",
+        "input": "5\n7 10 4 3 20\n1",
+        "expectedOutput": "20",
+        "isHidden": true
+      },
+      {
+        "id": "tc-19-4",
+        "input": "5\n7 10 4 3 20\n5",
+        "expectedOutput": "3",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -964,6 +1228,24 @@
         "id": "tc-20-2",
         "input": "7\n4 5 6 7 0 1 2\n3",
         "expectedOutput": "-1"
+      },
+      {
+        "id": "tc-20-3",
+        "input": "7\n4 5 6 7 0 1 2\n6",
+        "expectedOutput": "2",
+        "isHidden": true
+      },
+      {
+        "id": "tc-20-4",
+        "input": "1\n1\n0",
+        "expectedOutput": "-1",
+        "isHidden": true
+      },
+      {
+        "id": "tc-20-5",
+        "input": "5\n5 1 2 3 4\n1",
+        "expectedOutput": "1",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1010,6 +1292,12 @@
         "id": "tc-21-2",
         "input": "1",
         "expectedOutput": "()"
+      },
+      {
+        "id": "tc-21-3",
+        "input": "2",
+        "expectedOutput": "(())\n()()",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1056,6 +1344,24 @@
         "id": "tc-22-2",
         "input": "8",
         "expectedOutput": "92"
+      },
+      {
+        "id": "tc-22-3",
+        "input": "1",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": "tc-22-4",
+        "input": "5",
+        "expectedOutput": "10",
+        "isHidden": true
+      },
+      {
+        "id": "tc-22-5",
+        "input": "6",
+        "expectedOutput": "4",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1104,6 +1410,18 @@
         "id": "tc-23-2",
         "input": "6\n4 2 0 3 2 5",
         "expectedOutput": "9"
+      },
+      {
+        "id": "tc-23-3",
+        "input": "3\n3 0 3",
+        "expectedOutput": "3",
+        "isHidden": true
+      },
+      {
+        "id": "tc-23-4",
+        "input": "4\n1 2 3 4",
+        "expectedOutput": "0",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1150,6 +1468,24 @@
         "id": "tc-24-2",
         "input": "6\n0 1 0 3 2 3",
         "expectedOutput": "4"
+      },
+      {
+        "id": "tc-24-3",
+        "input": "7\n7 7 7 7 7 7 7",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": "tc-24-4",
+        "input": "6\n1 2 3 4 5 6",
+        "expectedOutput": "6",
+        "isHidden": true
+      },
+      {
+        "id": "tc-24-5",
+        "input": "5\n5 1 4 2 3",
+        "expectedOutput": "3",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1196,6 +1532,24 @@
         "id": "tc-25-2",
         "input": "intention\nexecution",
         "expectedOutput": "5"
+      },
+      {
+        "id": "tc-25-3",
+        "input": "abc\nabc",
+        "expectedOutput": "0",
+        "isHidden": true
+      },
+      {
+        "id": "tc-25-4",
+        "input": "kitten\nsitting",
+        "expectedOutput": "3",
+        "isHidden": true
+      },
+      {
+        "id": "tc-25-5",
+        "input": "ab\ncd",
+        "expectedOutput": "2",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1246,6 +1600,18 @@
         "id": "tc-26-2",
         "input": "7\n5 1 4 -1 -1 3 6",
         "expectedOutput": "false"
+      },
+      {
+        "id": "tc-26-3",
+        "input": "7\n10 5 15 -1 -1 12 20",
+        "expectedOutput": "true",
+        "isHidden": true
+      },
+      {
+        "id": "tc-26-4",
+        "input": "5\n5 1 4 -1 -1",
+        "expectedOutput": "false",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1288,6 +1654,24 @@
         "id": "tc-27-1",
         "input": "2\nput 1 1\nput 2 2\nget 1\nput 3 3\nget 2",
         "expectedOutput": "1\n-1"
+      },
+      {
+        "id": "tc-27-2",
+        "input": "2\nput 1 10\nput 2 20\nget 2\nput 3 30\nget 1\nget 3",
+        "expectedOutput": "20\n-1\n30",
+        "isHidden": true
+      },
+      {
+        "id": "tc-27-3",
+        "input": "1\nput 5 50\nget 5\nput 6 60\nget 5\nget 6",
+        "expectedOutput": "50\n-1\n60",
+        "isHidden": true
+      },
+      {
+        "id": "tc-27-4",
+        "input": "2\nput 1 1\nput 1 9\nget 1\nget 99",
+        "expectedOutput": "9\n-1",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1335,6 +1719,24 @@
         "id": "tc-28-2",
         "input": "3 5",
         "expectedOutput": "243"
+      },
+      {
+        "id": "tc-28-3",
+        "input": "5 0",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": "tc-28-4",
+        "input": "2 30",
+        "expectedOutput": "73741817",
+        "isHidden": true
+      },
+      {
+        "id": "tc-28-5",
+        "input": "7 13",
+        "expectedOutput": "887777026",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1383,6 +1785,24 @@
         "id": "tc-29-2",
         "input": "bbbbb",
         "expectedOutput": "1"
+      },
+      {
+        "id": "tc-29-3",
+        "input": "pwwkew",
+        "expectedOutput": "3",
+        "isHidden": true
+      },
+      {
+        "id": "tc-29-4",
+        "input": "abcdef",
+        "expectedOutput": "6",
+        "isHidden": true
+      },
+      {
+        "id": "tc-29-5",
+        "input": "dvdf",
+        "expectedOutput": "3",
+        "isHidden": true
       }
     ],
     "starterCode": {
@@ -1430,6 +1850,24 @@
         "id": "tc-30-2",
         "input": "2\n1 2\n2\n3 4",
         "expectedOutput": "2.5"
+      },
+      {
+        "id": "tc-30-3",
+        "input": "2\n0 0\n2\n0 0",
+        "expectedOutput": "0.0",
+        "isHidden": true
+      },
+      {
+        "id": "tc-30-4",
+        "input": "1\n10\n2\n20 30",
+        "expectedOutput": "20.0",
+        "isHidden": true
+      },
+      {
+        "id": "tc-30-5",
+        "input": "3\n1 5 9\n3\n2 6 10",
+        "expectedOutput": "5.5",
+        "isHidden": true
       }
     ],
     "starterCode": {

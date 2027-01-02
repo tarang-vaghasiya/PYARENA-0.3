@@ -20,10 +20,13 @@ import {
   Plus,
   RotateCcw,
   Send,
+  ShieldCheck,
+  ShieldOff,
   Sun,
   Terminal,
   Trophy,
   Unlock,
+  X,
 } from 'lucide-react';
 import { DifficultyBadge } from '../../components/common/DifficultyBadge';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -99,6 +102,11 @@ export const StudentProblemWorkspace: React.FC = () => {
   const [cursorPos, setCursorPos] = useState({ line: 1, column: 1 });
   const [unlockingHintIdx, setUnlockingHintIdx] = useState<number | null>(null);
   const [hintError, setHintError] = useState('');
+  const [selfProtectionOn, setSelfProtectionOn] = useState(false);
+  const [selfViolations, setSelfViolations] = useState(0);
+  const [selfWarning, setSelfWarning] = useState('');
+  const lastPracticeWarnAt = useRef<Record<string, number>>({});
+  const lastPracticeHideAt = useRef<number>(0);
 
   // Resizable panel percentages on desktop
   const [leftWidthPct, setLeftWidthPct] = useState(44);
@@ -125,6 +133,79 @@ export const StudentProblemWorkspace: React.FC = () => {
     setProblemTab('description');
     setHintError('');
   }, [question?.id, authUser?.id]);
+
+  const recordPracticeViolation = (kind: string, message: string) => {
+    const now = Date.now();
+    if (now - (lastPracticeWarnAt.current[kind] ?? 0) < 500) return;
+    lastPracticeWarnAt.current[kind] = now;
+    setSelfViolations((c) => {
+      const next = c + 1;
+      setSelfWarning(`Protection Alert #${next}: ${message}`);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!selfProtectionOn) return;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        lastPracticeHideAt.current = Date.now();
+        recordPracticeViolation('TAB_SWITCH', 'Tab switching detected while Protection is ON.');
+      }
+    };
+    const onBlur = () => {
+      if (Date.now() - lastPracticeHideAt.current < 900) return;
+      window.setTimeout(() => {
+        if (Date.now() - lastPracticeHideAt.current < 900) return;
+        if (document.visibilityState === 'visible' && !document.hasFocus()) {
+          recordPracticeViolation('WINDOW_BLUR', 'Window focus lost while Protection is ON.');
+        }
+      }, 150);
+    };
+    const onCopy = (e: ClipboardEvent) => {
+      e.preventDefault();
+      recordPracticeViolation('COPY_ATTEMPT', 'Copying is blocked while Protection is ON.');
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      e.preventDefault();
+      recordPracticeViolation('PASTE_ATTEMPT', 'Pasting is blocked while Protection is ON.');
+    };
+    const onCut = (e: ClipboardEvent) => {
+      e.preventDefault();
+      recordPracticeViolation('CUT_ATTEMPT', 'Cutting is blocked while Protection is ON.');
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === 'c') {
+        e.preventDefault();
+        recordPracticeViolation('COPY_ATTEMPT', 'Ctrl/Cmd+C is blocked while Protection is ON.');
+      } else if (mod && k === 'v') {
+        e.preventDefault();
+        recordPracticeViolation('PASTE_ATTEMPT', 'Ctrl/Cmd+V is blocked while Protection is ON.');
+      } else if (mod && k === 'x') {
+        e.preventDefault();
+        recordPracticeViolation('CUT_ATTEMPT', 'Ctrl/Cmd+X is blocked while Protection is ON.');
+      } else if (e.key === 'F12' || (mod && e.shiftKey && k === 'i')) {
+        e.preventDefault();
+        recordPracticeViolation('RESTRICTED_SHORTCUT', 'Restricted shortcut blocked while Protection is ON.');
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('copy', onCopy, true);
+    document.addEventListener('paste', onPaste, true);
+    document.addEventListener('cut', onCut, true);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('copy', onCopy, true);
+      document.removeEventListener('paste', onPaste, true);
+      document.removeEventListener('cut', onCut, true);
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [selfProtectionOn]);
 
   if (!question) {
     return (
@@ -691,6 +772,43 @@ export const StudentProblemWorkspace: React.FC = () => {
 
         <button
           type="button"
+          onClick={() => {
+            setSelfProtectionOn((prev) => {
+              const next = !prev;
+              if (next) {
+                setSelfViolations(0);
+                setSelfWarning('');
+              } else {
+                setSelfWarning('');
+              }
+              return next;
+            });
+          }}
+          title={
+            selfProtectionOn
+              ? 'Protection ON — click to turn off'
+              : 'Turn on focus & clipboard protection'
+          }
+          className={`inline-flex items-center gap-1 rounded-lg border-2 border-black px-2 py-1 text-xs font-extrabold cursor-pointer ${
+            selfProtectionOn
+              ? 'bg-[#8EE3C3] hover:bg-[#FFD13B]'
+              : 'bg-white hover:bg-[#8EE3C3]'
+          }`}
+        >
+          {selfProtectionOn ? (
+            <ShieldCheck className="w-3.5 h-3.5" />
+          ) : (
+            <ShieldOff className="w-3.5 h-3.5" />
+          )}
+          <span>
+            {selfProtectionOn
+              ? `Protection: ON${selfViolations > 0 ? ` (${selfViolations})` : ''}`
+              : 'Protection: OFF'}
+          </span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setIsFullscreenIde((v) => !v)}
           title={isFullscreenIde ? 'Restore split view' : 'Expand IDE'}
           className="hidden lg:inline-flex items-center gap-1 rounded-lg border-2 border-black bg-white px-2 py-1 text-xs font-bold hover:bg-[#FFD13B] cursor-pointer"
@@ -929,6 +1047,19 @@ export const StudentProblemWorkspace: React.FC = () => {
         </div>
 
         <div className="flex-1 overflow-hidden">
+          {selfWarning && (
+            <div className="border-b-2 border-black bg-[#FFD13B] px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold">
+              <span>{selfWarning}</span>
+              <button
+                type="button"
+                onClick={() => setSelfWarning('')}
+                className="rounded border border-black bg-white p-0.5 cursor-pointer"
+                aria-label="Dismiss protection alert"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          )}
           {mobileTab === 'problem' && problemPanel}
           {mobileTab === 'editor' && (
             <div className="flex h-full flex-col">
@@ -941,6 +1072,19 @@ export const StudentProblemWorkspace: React.FC = () => {
                   onRun={() => void handleDemoRun()}
                   onSubmit={() => void handleDemoSubmit()}
                   onCursorChange={(line, column) => setCursorPos({ line, column })}
+                  proctoring={{
+                    enabled: selfProtectionOn,
+                    blockCopy: true,
+                    blockPaste: true,
+                    blockCut: true,
+                    blockShortcuts: true,
+                    onViolation: (type) => {
+                      recordPracticeViolation(
+                        type,
+                        `${type.replace('_', ' ')} blocked while Protection is ON.`
+                      );
+                    },
+                  }}
                 />
               </div>
               {editorStatusBar}
@@ -997,6 +1141,19 @@ export const StudentProblemWorkspace: React.FC = () => {
             className="flex flex-col overflow-hidden"
           >
             {editorToolbar}
+            {selfWarning && (
+              <div className="border-b-2 border-black bg-[#FFD13B] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-extrabold">
+                <span>{selfWarning}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelfWarning('')}
+                  className="rounded border border-black bg-white p-0.5 cursor-pointer"
+                  aria-label="Dismiss protection alert"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
             <div className="flex-1 min-h-0">
               <MonacoCodeEditor
                 language={language}
@@ -1005,6 +1162,19 @@ export const StudentProblemWorkspace: React.FC = () => {
                 onRun={() => void handleDemoRun()}
                 onSubmit={() => void handleDemoSubmit()}
                 onCursorChange={(line, column) => setCursorPos({ line, column })}
+                proctoring={{
+                  enabled: selfProtectionOn,
+                  blockCopy: true,
+                  blockPaste: true,
+                  blockCut: true,
+                  blockShortcuts: true,
+                  onViolation: (type) => {
+                    recordPracticeViolation(
+                      type,
+                      `${type.replace('_', ' ')} blocked while Protection is ON.`
+                    );
+                  },
+                }}
               />
             </div>
             {editorStatusBar}

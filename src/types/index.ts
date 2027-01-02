@@ -232,6 +232,8 @@ export interface ExamSession {
   solvedQuestionIds?: string[];
   latestSubmissionId?: string | null;
   remainingSeconds?: number;
+  proctoringEnabled?: boolean;
+  selfProctoringOptIn?: boolean;
 }
 
 export interface Exam {
@@ -279,6 +281,7 @@ export interface ExamMonitoringRow {
   submissionStatus: string;
   submissionsCount: number;
   terminationReason: string | null;
+  proctoringEnabled?: boolean;
   startedAt: string;
   terminatedAt: string | null;
 }

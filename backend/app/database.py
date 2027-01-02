@@ -175,13 +175,30 @@ async def seed_initial_data() -> None:
             "system",
         )
 
-    question_count = await db.questions.count_documents({})
-    if question_count == 0:
-        seed_path = Path(__file__).resolve().parent / "seed_questions.json"
-        if seed_path.exists():
-            questions_data = json.loads(seed_path.read_text(encoding="utf-8"))
-            if isinstance(questions_data, list) and questions_data:
+    seed_path = Path(__file__).resolve().parent / "seed_questions.json"
+    if seed_path.exists():
+        questions_data = json.loads(seed_path.read_text(encoding="utf-8"))
+        if isinstance(questions_data, list) and questions_data:
+            question_count = await db.questions.count_documents({})
+            if question_count == 0:
                 await db.questions.insert_many(questions_data)
+            else:
+                # Upgrade seeded starter questions if they still have < 3 test cases or single output
+                for sq in questions_data:
+                    existing_q = await db.questions.find_one(
+                        {"id": sq["id"]}, {"_id": 0, "id": 1, "testCases": 1}
+                    )
+                    if existing_q:
+                        existing_tcs = existing_q.get("testCases", [])
+                        unique_outs = {
+                            str(tc.get("expectedOutput", "")).strip()
+                            for tc in existing_tcs
+                        }
+                        if len(existing_tcs) < len(sq.get("testCases", [])) or len(unique_outs) <= 1:
+                            await db.questions.update_one(
+                                {"id": sq["id"]},
+                                {"$set": {"testCases": sq["testCases"]}},
+                            )
 
     exam_count = await db.exams.count_documents({})
     if exam_count == 0:

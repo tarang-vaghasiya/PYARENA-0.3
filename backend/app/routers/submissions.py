@@ -1,3 +1,4 @@
+import ast
 import asyncio
 import os
 import shutil
@@ -31,6 +32,21 @@ JUDGE0_LANGUAGE_IDS = {
 }
 
 
+def _is_hardcoded_python_print(code: str) -> bool:
+    """Detect trivial hardcoded print(...) answers that never read any stdin input."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return False
+    reads_stdin = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in ("input", "stdin", "open", "fileinput"):
+            reads_stdin = True
+            break
+        if isinstance(node, ast.Attribute) and node.attr in ("stdin", "read", "readline", "readlines"):
+            reads_stdin = True
+            break
+    return not reads_stdin
 def _normalize_output(text: str | None) -> str:
     return " ".join((text or "").replace("\r\n", "\n").replace("\r", "\n").split())
 
@@ -488,7 +504,25 @@ async def submit_or_run_code(
                 test_results.append(case_entry)
 
     if final_status == "Accepted":
-        output_preview = f"Passed {passed_cases}/{total_cases} test cases."
+        has_stdin_inputs = any((tc.get("input") or "").strip() for tc in test_cases)
+        unique_outputs = {
+            _normalize_output(tc.get("expectedOutput", "")) for tc in test_cases
+        }
+        if (
+            payload.language == "Python"
+            and has_stdin_inputs
+            and len(unique_outputs) <= 1
+            and _is_hardcoded_python_print(payload.code)
+        ):
+            final_status = "Wrong Answer"
+            passed_cases = 0
+            failed_cases = total_cases
+            detail_message = (
+                "Hardcoded output detected. Your program must read input from stdin and compute the answer."
+            )
+            output_preview = detail_message
+        else:
+            output_preview = f"Passed {passed_cases}/{total_cases} test cases."
 
     evaluated_count = max(1, len(test_results))
     avg_runtime = max(1, int(total_runtime / evaluated_count)) if total_runtime > 0 else 0

@@ -179,6 +179,39 @@ export const ExamProctoringManager: React.FC = () => {
     void fetchMonitoring();
   };
 
+  const handleQuickToggleProtection = async () => {
+    if (!selectedExam || !settingsForm) return;
+    const nextEnabled = !settingsForm.antiCheatingEnabled;
+    setSettingsForm({ ...settingsForm, antiCheatingEnabled: nextEnabled });
+    try {
+      await updateExamSettings(selectedExam.id, { antiCheatingEnabled: nextEnabled });
+      setActionMsg(
+        `Exam protection turned ${nextEnabled ? 'ON' : 'OFF'} for ${selectedExam.title}.`
+      );
+      await fetchMonitoring();
+    } catch (err) {
+      setMonError(err instanceof Error ? err.message : 'Failed to toggle protection.');
+    }
+  };
+
+  const handleToggleStudentProtection = async (
+    sessionId: string,
+    studentName: string,
+    nextEnabled: boolean
+  ) => {
+    try {
+      await api.toggleSessionProtection(sessionId, nextEnabled);
+      setActionMsg(
+        `Protection turned ${nextEnabled ? 'ON' : 'OFF'} for ${studentName}.`
+      );
+      await fetchMonitoring();
+    } catch (err) {
+      setMonError(
+        err instanceof Error ? err.message : 'Failed to update student protection.'
+      );
+    }
+  };
+
   const handleResumeStudent = async (sessionId: string, studentName: string) => {
     try {
       await api.resumeExamSession(sessionId, true);
@@ -287,31 +320,52 @@ export const ExamProctoringManager: React.FC = () => {
     {
       key: 'actions',
       header: 'Actions',
-      render: (r) => (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {r.sessionStatus === 'TERMINATED' || r.sessionStatus === 'INTERRUPTED' ? (
-            <SecondaryButton
-              size="sm"
-              variant="mint"
-              icon={<Play className="w-3 h-3" />}
-              onClick={() => void handleResumeStudent(r.sessionId, r.studentName)}
-            >
-              Authorize Resume
-            </SecondaryButton>
-          ) : r.sessionStatus === 'IN_PROGRESS' ? (
-            <SecondaryButton
-              size="sm"
-              variant="danger"
-              icon={<ShieldOff className="w-3 h-3" />}
-              onClick={() => void handleTerminateStudent(r.sessionId, r.studentName)}
-            >
-              Terminate
-            </SecondaryButton>
-          ) : (
-            <span className="text-xs font-bold text-black/50">Completed</span>
-          )}
-        </div>
-      ),
+      render: (r) => {
+        const protOn = r.proctoringEnabled ?? settingsForm?.antiCheatingEnabled ?? true;
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {r.sessionStatus === 'IN_PROGRESS' && (
+              <SecondaryButton
+                size="sm"
+                variant={protOn ? 'mint' : 'white'}
+                icon={
+                  protOn ? (
+                    <ShieldCheck className="w-3 h-3" />
+                  ) : (
+                    <ShieldOff className="w-3 h-3" />
+                  )
+                }
+                onClick={() =>
+                  void handleToggleStudentProtection(r.sessionId, r.studentName, !protOn)
+                }
+              >
+                {protOn ? 'Protection: ON' : 'Protection: OFF'}
+              </SecondaryButton>
+            )}
+            {r.sessionStatus === 'TERMINATED' || r.sessionStatus === 'INTERRUPTED' ? (
+              <SecondaryButton
+                size="sm"
+                variant="mint"
+                icon={<Play className="w-3 h-3" />}
+                onClick={() => void handleResumeStudent(r.sessionId, r.studentName)}
+              >
+                Authorize Resume
+              </SecondaryButton>
+            ) : r.sessionStatus === 'IN_PROGRESS' ? (
+              <SecondaryButton
+                size="sm"
+                variant="danger"
+                icon={<ShieldOff className="w-3 h-3" />}
+                onClick={() => void handleTerminateStudent(r.sessionId, r.studentName)}
+              >
+                Terminate
+              </SecondaryButton>
+            ) : (
+              <span className="text-xs font-bold text-black/50">Completed</span>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -351,6 +405,20 @@ export const ExamProctoringManager: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {selectedExam && (
             <>
+              <SecondaryButton
+                size="sm"
+                variant={settingsForm?.antiCheatingEnabled ? 'mint' : 'white'}
+                icon={
+                  settingsForm?.antiCheatingEnabled ? (
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  ) : (
+                    <ShieldOff className="w-3.5 h-3.5" />
+                  )
+                }
+                onClick={() => void handleQuickToggleProtection()}
+              >
+                {settingsForm?.antiCheatingEnabled ? 'Protection: ON' : 'Protection: OFF'}
+              </SecondaryButton>
               <SecondaryButton
                 size="sm"
                 onClick={() => void handleToggleExamStatus(selectedExam)}
